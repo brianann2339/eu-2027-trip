@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261220";
+} from "./data.js?v=20261220b";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261220";
+} from "./rules.js?v=20261220b";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,7 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261220";
+} from "./store.js?v=20261220b";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -178,7 +178,7 @@ function snapshotLabelPrefix(snap) {
     slots: "可線上訂",
     full: "實測已滿",
     closed: "實測休業",
-    inquiry: "電話／Email",
+    inquiry: "無線上系統（非客滿，須查位）",
     captcha: "需過驗證",
     walkin: "現場入座",
   };
@@ -188,7 +188,7 @@ function snapshotLabelPrefix(snap) {
 function channelLabel(ch) {
   const map = {
     online: "線上系統",
-    manual: "電話／Email",
+    manual: "無線上系統（僅電話／Email）",
     walkin: "現場入座",
     captcha: "線上（需 ALTCHA）",
     none: "無法原站預訂",
@@ -296,14 +296,14 @@ function renderKpiBar(evalResult) {
       <span class="kpi-sub">未扣 GHA D$｜換宿 ${hotelTotals.switches} 次</span>
     </div>
     <div class="kpi-chip">
-      <span class="kpi-label">Hilton / GHA</span>
-      <span class="kpi-val">${hotelTotals.hiltonNights} 晚 / ${hotelTotals.ghaNights} 晚</span>
+      <span class="kpi-label">Hilton / 萬豪 / GHA</span>
+      <span class="kpi-val">${hotelTotals.hiltonNights} / ${hotelTotals.marriottNights} / ${hotelTotals.ghaNights} 晚</span>
       <span class="kpi-sub">FHR 選項：${hotelTotals.fhrCount} 段</span>
     </div>
     <div class="kpi-chip">
-      <span class="kpi-label">真天然溫泉宿</span>
-      <span class="kpi-val">${hotelTotals.thermalNights} 晚</span>
-      <span class="kpi-sub">不含一般加熱水療池</span>
+      <span class="kpi-label">第三方 / 真天然溫泉</span>
+      <span class="kpi-val">${hotelTotals.thirdPartyNights} 晚 / ${hotelTotals.thermalNights} 晚</span>
+      <span class="kpi-sub">四類合計 ${hotelTotals.hiltonNights + hotelTotals.marriottNights + hotelTotals.ghaNights + hotelTotals.thirdPartyNights} 晚</span>
     </div>
     <div class="kpi-chip">
       <span class="kpi-label">聖誕陶瓷杯</span>
@@ -971,7 +971,7 @@ function renderRestaurantsView() {
           <select id="rfChannel">
             <option value="all" ${f.channel === "all" ? "selected" : ""}>全部管道</option>
             <option value="online" ${f.channel === "online" ? "selected" : ""}>線上系統</option>
-            <option value="manual" ${f.channel === "manual" ? "selected" : ""}>電話／Email</option>
+            <option value="manual" ${f.channel === "manual" ? "selected" : ""}>無線上系統（僅電話／Email）</option>
             <option value="walkin" ${f.channel === "walkin" ? "selected" : ""}>現場入座</option>
             <option value="captcha" ${f.channel === "captcha" ? "selected" : ""}>需手動 ALTCHA</option>
             <option value="none" ${f.channel === "none" ? "selected" : ""}>原站無法訂</option>
@@ -982,7 +982,7 @@ function renderRestaurantsView() {
           <select id="rfSnap">
             <option value="all" ${f.snapshot === "all" ? "selected" : ""}>全部狀態</option>
             <option value="slots" ${f.snapshot === "slots" ? "selected" : ""}>可線上訂</option>
-            <option value="inquiry" ${f.snapshot === "inquiry" ? "selected" : ""}>電話／Email</option>
+            <option value="inquiry" ${f.snapshot === "inquiry" ? "selected" : ""}>無線上系統（非客滿，須查位）</option>
             <option value="walkin" ${f.snapshot === "walkin" ? "selected" : ""}>現場入座</option>
             <option value="captcha" ${f.snapshot === "captcha" ? "selected" : ""}>需過驗證</option>
             <option value="full" ${f.snapshot === "full" ? "selected" : ""}>實測已滿</option>
@@ -1015,15 +1015,19 @@ function renderPlanView() {
     const isCur = state.presetId === p.id;
     let total = 0;
     let hilton = 0;
+    let marriott = 0;
     let thermal = 0;
     let gha = 0;
+    let thirdParty = 0;
     for (const [segId, hid] of Object.entries(p.hotels)) {
       const opt = findHotelOption(segId, hid);
       if (opt) {
         total += opt.totalPrice;
         hilton += opt.hiltonNights;
+        marriott += opt.marriottNights || 0;
         thermal += opt.thermalNights;
         gha += opt.ghaNights;
+        thirdParty += opt.thirdPartyNights || 0;
       }
     }
     return `
@@ -1034,7 +1038,9 @@ function renderPlanView() {
           <div class="card-meta">
             <span class="tag tabular">${fmtEuro(total)}</span>
             <span class="tag">Hilton ${hilton} 晚</span>
+            <span class="tag">萬豪 ${marriott} 晚</span>
             <span class="tag">GHA ${gha} 晚</span>
+            <span class="tag">第三方 ${thirdParty} 晚</span>
             <span class="tag">真溫泉 ${thermal} 晚</span>
           </div>
         </div>
@@ -1058,6 +1064,7 @@ function renderPlanView() {
   const segsHtml = HOTEL_SEGMENTS.map((seg) => {
     const curHotelId = state.hotels[seg.id];
     const segStatus = state.bookingStatus[`hotel_${seg.id}`]?.status || "none";
+    const segChannel = state.hotelChannels?.[seg.id] === "third_party" ? "third_party" : "default";
     const optsHtml = seg.options
       .map((opt) => {
         const selected = curHotelId === opt.id;
@@ -1070,7 +1077,9 @@ function renderPlanView() {
             <span class="muted">${esc(opt.city)} · ${esc(opt.program)}</span>
             <div class="card-meta" style="margin-top:2px;">
               ${opt.hiltonNights ? `<span class="tag">Hilton ${opt.hiltonNights}n</span>` : ""}
+              ${opt.marriottNights ? `<span class="tag">萬豪 ${opt.marriottNights}n</span>` : ""}
               ${opt.ghaNights ? `<span class="tag">GHA ${opt.ghaNights}n</span>` : ""}
+              ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
               ${opt.thermalNights ? `<span class="tag">真溫泉 ${opt.thermalNights}n</span>` : ""}
               ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
             </div>
@@ -1086,6 +1095,10 @@ function renderPlanView() {
             <h3 class="section-title">${esc(seg.label)}（${esc(seg.dates)}，${seg.nights} 晚）</h3>
           </div>
           <div class="flex-row">
+            <select class="status-select" data-hotel-channel="${seg.id}" aria-label="${esc(seg.label)} 訂房管道">
+              <option value="default" ${segChannel === "default" ? "selected" : ""}>管道：依飯店預設</option>
+              <option value="third_party" ${segChannel === "third_party" ? "selected" : ""}>管道：改計第三方 OTA</option>
+            </select>
             ${renderProgressPill(`hotel_${seg.id}`)}
             ${renderProgressSelect(`hotel_${seg.id}`, segStatus)}
           </div>
@@ -1167,7 +1180,7 @@ function renderPrintSummary(evalResult) {
   }).join("");
 
   els.printSummary.innerHTML = `
-    <h2 style="margin-bottom:6px;">住宿定案表（預估總額 ${fmtEuro(evalResult.hotelTotals.totalPrice)}，未扣 GHA D$）</h2>
+    <h2 style="margin-bottom:6px;">住宿定案表（預估總額 ${fmtEuro(evalResult.hotelTotals.totalPrice)}，未扣 GHA D$｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚）</h2>
     <table class="print-table">
       <thead><tr><th>日期</th><th>飯店</th><th>晚數</th><th>價格</th><th>狀態</th><th>交通／ZTL</th></tr></thead>
       <tbody>${hotelsRows}</tbody>
@@ -1224,6 +1237,8 @@ function openPresetDiffModal(presetId) {
     for (const [segId, nextHotelId] of Object.entries(preset.hotels)) {
       if (state.bookingStatus[`hotel_${segId}`]?.status !== "booked") {
         state.hotels[segId] = nextHotelId;
+        if (!state.hotelChannels) state.hotelChannels = {};
+        state.hotelChannels[segId] = "default";
       }
     }
     state.transport = preset.transport;
@@ -1282,6 +1297,7 @@ function openShareImportModal(decoded) {
     pushUndo("匯入旅伴分享方案");
     state.presetId = decoded.presetId;
     state.hotels = decoded.hotels;
+    state.hotelChannels = decoded.hotelChannels || {};
     state.transport = decoded.transport;
     state.activities = decoded.activities;
     state.meals = decoded.meals;
@@ -1591,6 +1607,13 @@ function bindEvents() {
     const t = e.target;
     if (t.matches("[data-prog-id]")) {
       setBookingStatus(t.dataset.progId, t.value);
+      return;
+    }
+    if (t.matches("[data-hotel-channel]")) {
+      if (!state.hotelChannels) state.hotelChannels = {};
+      state.hotelChannels[t.dataset.hotelChannel] = t.value;
+      saveState(state);
+      renderAll();
       return;
     }
     if (t.matches("[data-act-id]")) {

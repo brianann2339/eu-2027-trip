@@ -117,10 +117,12 @@ export function checkRestaurantForSlot(restaurant, date, meal) {
   return { allowed: true, severity: "ok", reason: "", alternatives: [] };
 }
 
-export function getHotelTotals(selectedHotels) {
+export function getHotelTotals(selectedHotels, hotelChannels = {}) {
   let totalPrice = 0;
   let hiltonNights = 0;
+  let marriottNights = 0;
   let ghaNights = 0;
+  let thirdPartyNights = 0;
   let thermalNights = 0;
   let fhrCount = 0;
   const chosen = [];
@@ -128,10 +130,18 @@ export function getHotelTotals(selectedHotels) {
   for (const seg of HOTEL_SEGMENTS) {
     const opt = findHotelOption(seg.id, selectedHotels[seg.id]);
     if (!opt) continue;
-    chosen.push({ seg, opt });
+    const isThirdPartyOverride = hotelChannels?.[seg.id] === "third_party";
+    const effectiveChannel = isThirdPartyOverride ? "third_party" : "default";
+    chosen.push({ seg, opt, effectiveChannel });
     totalPrice += opt.totalPrice || 0;
-    hiltonNights += opt.hiltonNights || 0;
-    ghaNights += opt.ghaNights || 0;
+    if (isThirdPartyOverride) {
+      thirdPartyNights += opt.nights || 0;
+    } else {
+      hiltonNights += opt.hiltonNights || 0;
+      marriottNights += opt.marriottNights || 0;
+      ghaNights += opt.ghaNights || 0;
+      thirdPartyNights += opt.thirdPartyNights || 0;
+    }
     thermalNights += opt.thermalNights || 0;
     if (opt.fhr) fhrCount += 1;
   }
@@ -142,11 +152,11 @@ export function getHotelTotals(selectedHotels) {
     if (opt.name.includes("＋")) switches += 1;
   }
 
-  return { totalPrice, hiltonNights, ghaNights, thermalNights, fhrCount, switches, chosen };
+  return { totalPrice, hiltonNights, marriottNights, ghaNights, thirdPartyNights, thermalNights, fhrCount, switches, chosen };
 }
 
 export function evaluateTrip(state) {
-  const hotelTotals = getHotelTotals(state.hotels);
+  const hotelTotals = getHotelTotals(state.hotels, state.hotelChannels);
   const conflicts = [];
 
   // 統計選取之活動、地下古蹟、莫蘭迪
@@ -280,14 +290,15 @@ export function buildMarkdownSummary(state, evalResult) {
   const lines = [];
   lines.push("# 2026/12/23–2027/01/06 德奧北義冬季行程定案表");
   lines.push(`- 飯店基準：${DATA_META.hotelCheckDate}｜餐廳實測基準：${DATA_META.restaurantCheckDate}`);
-  lines.push(`- 預估飯店總額：€${evalResult.hotelTotals.totalPrice.toLocaleString("en-US")}（未扣 GHA D$）｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚｜真溫泉 ${evalResult.hotelTotals.thermalNights} 晚｜換宿 ${evalResult.hotelTotals.switches} 次`);
+  lines.push(`- 預估飯店總額：€${evalResult.hotelTotals.totalPrice.toLocaleString("en-US")}（未扣 GHA D$）｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚｜真溫泉 ${evalResult.hotelTotals.thermalNights} 晚｜換宿 ${evalResult.hotelTotals.switches} 次`);
   lines.push(`- 聖誕杯：已選 ${evalResult.collectedMugs}（可得 8–12 款）｜地下古蹟：${evalResult.selectedUgCount}/${evalResult.totalUgCount}｜莫蘭迪：${evalResult.selectedMorandiCount}/${evalResult.totalMorandiCount}`);
   lines.push(`- 交通模式：${state.transport === "self_drive" ? "自駕（BZ6→LIN）" : state.transport === "no_drive" ? "全程免自駕" : "12/27 看雪況雙保險（未決）"}`);
   lines.push("");
   lines.push("## 住宿清單（13 晚）");
-  for (const { seg, opt } of evalResult.hotelTotals.chosen) {
+  for (const { seg, opt, effectiveChannel } of evalResult.hotelTotals.chosen) {
     const st = getProgressMeta(state.bookingStatus[`hotel_${seg.id}`]?.status).label;
-    lines.push(`- ${seg.dates}｜${opt.name}（${opt.nights} 晚，€${opt.totalPrice.toLocaleString("en-US")}，${st}）`);
+    const chNote = effectiveChannel === "third_party" ? "，改計第三方 OTA" : "";
+    lines.push(`- ${seg.dates}｜${opt.name}（${opt.nights} 晚，€${opt.totalPrice.toLocaleString("en-US")}，${st}${chNote}）`);
   }
   lines.push("");
   lines.push("## 15 日行程明細");
