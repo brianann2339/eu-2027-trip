@@ -937,6 +937,47 @@ details.card-details ul {
   font-size: 0.9375rem;
 }
 
+.daily-hotel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.daily-hotel-item {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card-alt);
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.12s ease;
+}
+
+.daily-hotel-item:hover {
+  border-color: var(--ink-2);
+}
+
+.daily-hotel-item.is-selected {
+  border: 2px solid var(--ink);
+  padding: 7px 9px;
+  background: #FFFDF9;
+}
+
+.daily-hotel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+}
+
 /* Table */
 .table-wrap {
   overflow-x: auto;

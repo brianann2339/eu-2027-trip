@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261220e";
+} from "./data.js?v=20261220f";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261220e";
+} from "./rules.js?v=20261220f";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,7 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261220e";
+} from "./store.js?v=20261220f";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -304,7 +304,7 @@ function renderKpiBar(evalResult) {
     <div class="kpi-chip">
       <span class="kpi-label">第三方 / 真天然溫泉</span>
       <span class="kpi-val">${hotelTotals.thirdPartyNights} 晚 / ${hotelTotals.thermalNights} 晚</span>
-      <span class="kpi-sub">四類合計 ${hotelTotals.hiltonNights + hotelTotals.marriottNights + hotelTotals.ghaNights + hotelTotals.thirdPartyNights} 晚</span>
+      <span class="kpi-sub">合計 ${hotelTotals.hiltonNights + hotelTotals.marriottNights + hotelTotals.ghaNights + (hotelTotals.radissonNights || 0) + hotelTotals.thirdPartyNights} 晚${hotelTotals.radissonNights ? `（含 Radisson ${hotelTotals.radissonNights} 晚）` : ""}</span>
     </div>
     <div class="kpi-chip">
       <span class="kpi-label">聖誕陶瓷杯</span>
@@ -705,20 +705,83 @@ function renderDailyView(evalResult) {
 
       <aside class="daily-side" aria-label="當日住宿與餐飲操作欄">
         ${hotelInfo
-          ? `<div class="card">
-              <p class="muted">今晚住宿（${esc(hotelInfo.seg.dates)}）</p>
-              <h3 class="card-title" style="margin-top:2px;">${esc(hotelInfo.opt.name)}</h3>
-              <p class="card-sub tabular">${fmtEuro(hotelInfo.opt.pricePerNight)}/晚 · ${esc(hotelInfo.opt.program)}</p>
-              <div class="card-meta">
-                ${renderProgressPill(`hotel_${hotelInfo.seg.id}`)}
-                <button type="button" class="btn btn-sm btn-ghost" data-view-jump="plan">換飯店</button>
-              </div>
-              <details class="card-details">
-                <summary>早餐、升等與停車／ZTL</summary>
-                <p><strong>餐食：</strong>${esc(hotelInfo.opt.breakfast)}</p>
-                <p><strong>ZTL／交通：</strong>${esc(hotelInfo.opt.ztlNote)}</p>
-              </details>
-            </div>`
+          ? (() => {
+              const { seg, opt } = hotelInfo;
+              const segProgId = `hotel_${seg.id}`;
+              const segStatus = state.bookingStatus[segProgId]?.status || "none";
+              const segChannel = state.hotelChannels?.[seg.id] === "third_party" ? "third_party" : "default";
+              const availCls = (av) => (/剩|需重查|需確認|限連住|僅積分/.test(av || "") ? "wait" : "ok");
+              const selOptsHtml = seg.options
+                .map(
+                  (o) =>
+                    `<option value="${esc(o.id)}" ${o.id === opt.id ? "selected" : ""}>[${fmtEuro(o.pricePerNight)}/晚｜${esc(o.program)}｜${esc(o.availability || "12/18 有房")}] ${esc(o.name)}</option>`
+                )
+                .join("");
+              const listHtml = seg.options
+                .map((o) => {
+                  const isSel = o.id === opt.id;
+                  return `
+                    <button type="button" class="daily-hotel-item ${isSel ? "is-selected" : ""}" data-select-hotel="${seg.id}|${o.id}">
+                      <div class="daily-hotel-row">
+                        <strong style="font-size:0.86rem;">${isSel ? "● " : "○ "}${esc(o.name)}</strong>
+                        <span class="hotel-price" style="font-size:0.84rem;">${fmtEuro(o.pricePerNight)}/晚</span>
+                      </div>
+                      <div class="card-meta" style="margin-top:2px;">
+                        <span class="tag">${esc(o.program)}</span>
+                        <span class="tag tabular">共 ${fmtEuro(o.totalPrice)}</span>
+                        <span class="badge-snap ${availCls(o.availability)}">${esc(o.availability || "12/18 實測有房")}</span>
+                        ${o.thermalNights ? `<span class="tag">真溫泉</span>` : ""}
+                        ${o.fhr ? `<span class="tag">FHR</span>` : ""}
+                      </div>
+                      <span class="muted" style="font-size:0.77rem;">${esc(o.city)} · ${esc(o.breakfast)}</span>
+                    </button>`;
+                })
+                .join("");
+
+              return `
+                <div class="card">
+                  <div class="meal-head">
+                    <strong>今晚住宿（${esc(seg.dates)}，${seg.nights} 晚）</strong>
+                    <button type="button" class="btn btn-sm btn-ghost" data-view-jump="plan">方案頁全覽 →</button>
+                  </div>
+                  <p class="muted" style="margin-bottom:6px;">本晚區段共 <strong>${seg.options.length}</strong> 間 12/18 實測有空位飯店，可直接切換：</p>
+                  <select class="meal-select" data-daily-hotel-select="${seg.id}" aria-label="${day.date} 今晚住宿選擇">
+                    ${selOptsHtml}
+                  </select>
+                  <div class="card-meta" style="margin-top:8px;">
+                    <span class="tag tabular">${fmtEuro(opt.pricePerNight)}/晚（共 ${fmtEuro(opt.totalPrice)}）</span>
+                    <span class="badge-snap ${availCls(opt.availability)}">${esc(opt.availability || "12/18 實測有房")}</span>
+                    ${opt.hiltonNights ? `<span class="tag">Hilton ${opt.hiltonNights}n</span>` : ""}
+                    ${opt.marriottNights ? `<span class="tag">萬豪 ${opt.marriottNights}n</span>` : ""}
+                    ${opt.ghaNights ? `<span class="tag">GHA ${opt.ghaNights}n</span>` : ""}
+                    ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
+                    ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
+                    ${opt.thermalNights ? `<span class="tag">真溫泉</span>` : ""}
+                    ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
+                    ${renderProgressPill(segProgId)}
+                  </div>
+                  <p class="muted" style="margin-top:6px;">${esc(opt.priceNote)}</p>
+                  <p class="muted" style="margin-top:2px;"><strong>餐食：</strong>${esc(opt.breakfast)}</p>
+                  <div class="card-actions">
+                    <select class="status-select" data-hotel-channel="${seg.id}" aria-label="${esc(seg.label)} 訂房管道">
+                      <option value="default" ${segChannel === "default" ? "selected" : ""}>管道：依飯店預設</option>
+                      <option value="third_party" ${segChannel === "third_party" ? "selected" : ""}>管道：改計第三方 OTA</option>
+                    </select>
+                    ${renderProgressSelect(segProgId, segStatus)}
+                  </div>
+                  <details class="card-details">
+                    <summary>升等、停車／ZTL 與訂房備註</summary>
+                    <p><strong>升等／特色：</strong>${esc(opt.upgrades)}</p>
+                    <p><strong>ZTL／交通：</strong>${esc(opt.ztlNote)}</p>
+                    <p><strong>備註：</strong>${esc(opt.bookingNote)}</p>
+                  </details>
+                  <details class="card-details">
+                    <summary>展開本段全部 ${seg.options.length} 間有空位飯店（點擊切換）</summary>
+                    <div class="daily-hotel-list">${listHtml}</div>
+                    ${seg.soldOutNote ? `<p class="muted" style="margin-top:8px; font-size:0.78rem;">${esc(seg.soldOutNote)}</p>` : ""}
+                  </details>
+                </div>`;
+            })()
           : `<div class="card"><p class="muted">當日無地面住宿（機上／返台）。</p></div>`}
 
         <div class="card">
@@ -1082,9 +1145,11 @@ function renderPlanView() {
               ${opt.hiltonNights ? `<span class="tag">Hilton ${opt.hiltonNights}n</span>` : ""}
               ${opt.marriottNights ? `<span class="tag">萬豪 ${opt.marriottNights}n</span>` : ""}
               ${opt.ghaNights ? `<span class="tag">GHA ${opt.ghaNights}n</span>` : ""}
+              ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
               ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
               ${opt.thermalNights ? `<span class="tag">真溫泉 ${opt.thermalNights}n</span>` : ""}
               ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
+              ${opt.availability ? `<span class="badge-snap ${/剩|需重查|需確認|限連住|僅積分/.test(opt.availability) ? "wait" : "ok"}">${esc(opt.availability)}</span>` : ""}
             </div>
             <span class="muted" style="font-size:0.78rem;">${esc(opt.breakfast)}</span>
           </button>`;
@@ -1095,7 +1160,8 @@ function renderPlanView() {
       <section class="section-block">
         <div class="section-head">
           <div>
-            <h3 class="section-title">${esc(seg.label)}（${esc(seg.dates)}，${seg.nights} 晚）</h3>
+            <h3 class="section-title">${esc(seg.label)}（${esc(seg.dates)}，${seg.nights} 晚｜${seg.options.length} 間有空位）</h3>
+            ${seg.soldOutNote ? `<p class="muted" style="font-size:0.78rem; margin-top:2px;">${esc(seg.soldOutNote)}</p>` : ""}
           </div>
           <div class="flex-row">
             <select class="status-select" data-hotel-channel="${seg.id}" aria-label="${esc(seg.label)} 訂房管道">
@@ -1183,7 +1249,7 @@ function renderPrintSummary(evalResult) {
   }).join("");
 
   els.printSummary.innerHTML = `
-    <h2 style="margin-bottom:6px;">住宿定案表（預估總額 ${fmtEuro(evalResult.hotelTotals.totalPrice)}，未扣 GHA D$｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚）</h2>
+    <h2 style="margin-bottom:6px;">住宿定案表（預估總額 ${fmtEuro(evalResult.hotelTotals.totalPrice)}，未扣 GHA D$｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚）</h2>
     <table class="print-table">
       <thead><tr><th>日期</th><th>飯店</th><th>晚數</th><th>價格</th><th>狀態</th><th>交通／ZTL</th></tr></thead>
       <tbody>${hotelsRows}</tbody>
@@ -1610,6 +1676,16 @@ function bindEvents() {
     const t = e.target;
     if (t.matches("[data-prog-id]")) {
       setBookingStatus(t.dataset.progId, t.value);
+      return;
+    }
+    if (t.matches("[data-daily-hotel-select]")) {
+      const segId = t.dataset.dailyHotelSelect;
+      state.hotels[segId] = t.value;
+      state.presetId = "custom";
+      saveState(state);
+      renderAll();
+      const opt = findHotelOption(segId, t.value);
+      showToast(`已更換住宿為「${opt ? opt.name : t.value}」`);
       return;
     }
     if (t.matches("[data-hotel-channel]")) {
