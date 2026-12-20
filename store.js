@@ -1,5 +1,5 @@
 // 版本化狀態持久化、安全套用範本、復原與 URL fragment Base64URL 分享（排除個人備註）
-import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261220d";
+import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261220e";
 
 export const STORAGE_KEY = "eu2027_trip_planner_v1";
 export const SCHEMA_VERSION = 1;
@@ -20,9 +20,9 @@ export function createDefaultState() {
     };
   }
 
-  // 預設勾選非自駕款（9 款，不含需自駕之 Bressanone）
+  // 預設勾選核心主線 9 款（支線與自駕選配預設不勾選，可自由加選）
   for (const mug of MUGS) {
-    mugs[mug.id] = !mug.requiresCar;
+    mugs[mug.id] = !mug.requiresCar && !mug.optional;
   }
 
   for (const todo of TODO_ITEMS) {

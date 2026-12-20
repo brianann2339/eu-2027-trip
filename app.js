@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261220d";
+} from "./data.js?v=20261220e";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261220d";
+} from "./rules.js?v=20261220e";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,7 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261220d";
+} from "./store.js?v=20261220e";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -287,7 +287,7 @@ function renderRouteRibbon(evalResult) {
 }
 
 function renderKpiBar(evalResult) {
-  const { hotelTotals, collectedMugs, selectedUgCount, totalUgCount, selectedMorandiCount, totalMorandiCount, conflicts } = evalResult;
+  const { hotelTotals, collectedMugs, totalCatalogMugs, selectedUgCount, totalUgCount, selectedMorandiCount, totalMorandiCount, conflicts } = evalResult;
   const openTodos = countOpenTodos(TODO_ITEMS, state.bookingStatus);
 
   els.kpiBar.innerHTML = `
@@ -309,7 +309,7 @@ function renderKpiBar(evalResult) {
     <div class="kpi-chip">
       <span class="kpi-label">聖誕陶瓷杯</span>
       <span class="kpi-val">已選 ${collectedMugs}</span>
-      <span class="kpi-sub">可得 8–12 款（手提防碎）</span>
+      <span class="kpi-sub">共收錄 ${totalCatalogMugs} 款（手提防碎）</span>
     </div>
     <div class="kpi-chip">
       <span class="kpi-label">地下古蹟 / 莫蘭迪</span>
@@ -479,7 +479,7 @@ function renderDailyView(evalResult) {
 
   const themePills = [
     ["all", "當日全部"],
-    ["mug", `聖誕杯（已選 ${evalResult.collectedMugs}｜可得 8–12 款）`],
+    ["mug", `聖誕杯（已選 ${evalResult.collectedMugs} / ${evalResult.totalCatalogMugs}）`],
     ["underground", `地下古蹟（${evalResult.selectedUgCount}/12）`],
     ["morandi", `莫蘭迪四館（${evalResult.selectedMorandiCount}/4）`],
     ["thermal", "ZTL 車庫速查"],
@@ -641,7 +641,7 @@ function renderDailyView(evalResult) {
               <div class="check-item">
                 <input type="checkbox" id="mug_${esc(m.id)}" data-mug-id="${esc(m.id)}" ${checked ? "checked" : ""} />
                 <div class="check-body">
-                  <label for="mug_${esc(m.id)}" style="cursor:pointer;"><strong>${esc(m.name)}</strong></label>
+                  <label for="mug_${esc(m.id)}" style="cursor:pointer;"><strong>${esc(m.name)}</strong>${m.requiresCar ? ` <span class="badge-snap wait">自駕選配</span>` : m.optional ? ` <span class="tag">支線選配</span>` : ""}</label>
                   <p class="muted">${esc(m.note)}</p>
                 </div>
               </div>`;
@@ -738,7 +738,7 @@ function renderThemePanel(evalResult) {
     return `
       <section class="section-block">
         <div class="section-head">
-          <h2 class="section-title">聖誕陶瓷馬克杯收集清單（已選 ${evalResult.collectedMugs}｜可得 8–12 款）</h2>
+          <h2 class="section-title">聖誕陶瓷馬克杯收集清單（已選 ${evalResult.collectedMugs} / 共收錄 ${evalResult.totalCatalogMugs} 款）</h2>
           <span class="section-desc">ANA SFC 每人 +1 件託運額度：厚大衣全託運，陶瓷杯（含金屬釉杯）全數手提上機防碎</span>
         </div>
         <div class="grid-2">
@@ -753,7 +753,7 @@ function renderThemePanel(evalResult) {
                   <div class="card-meta">
                     <span class="tag ${city.tagClass}">${esc(m.city)}</span>
                     <span class="tag tabular">${esc(m.date)}</span>
-                    ${m.requiresCar ? `<span class="badge-snap wait">自駕選配</span>` : ""}
+                    ${m.requiresCar ? `<span class="badge-snap wait">自駕選配</span>` : m.optional ? `<span class="tag">支線選配</span>` : ""}
                   </div>
                   <p class="muted" style="margin-top:4px;">${esc(m.note)}</p>
                 </div>
