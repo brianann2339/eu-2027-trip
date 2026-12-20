@@ -1,0 +1,1690 @@
+import {
+  DATA_META,
+  CITY_META,
+  TRANSPORT_MODES,
+  HOTEL_SEGMENTS,
+  PRESETS,
+  RESTAURANTS,
+  MUGS,
+  UNDERGROUND_SITES,
+  MORANDI_STOPS,
+  ZTL_GARAGES,
+  DAYS,
+  TODO_ITEMS,
+  DEFERRED_ITEMS,
+  PROGRESS_META,
+} from "./data.js?v=20261220";
+import {
+  getEuropeToday,
+  isDuringTrip,
+  getSnapshotAgeDays,
+  findHotelOption,
+  findRestaurant,
+  checkRestaurantForSlot,
+  evaluateTrip,
+  buildInquiryEmail,
+  getProgressMeta,
+  countOpenTodos,
+  buildMarkdownSummary,
+} from "./rules.js?v=20261220";
+import {
+  createDefaultState,
+  loadState,
+  saveState,
+  cloneState,
+  encodeSharePayload,
+  decodeSharePayload,
+  computePresetDiff,
+  migrateState,
+} from "./store.js?v=20261220";
+
+const state = loadState();
+const europeToday = getEuropeToday();
+const snapshotAge = getSnapshotAgeDays();
+
+const ui = {
+  view: isDuringTrip(europeToday) ? "daily" : "todos",
+  selectedDayId: findInitialDayId(),
+  dailyTheme: "all", // all | mug | underground | morandi | thermal
+  todoFilter: "open", // open | all | done
+  todoGroup: "all",
+  restFilter: {
+    city: "all",
+    date: "all",
+    channel: "all",
+    snapshot: "all",
+    progress: "all",
+    q: "",
+  },
+  ribbonOpen: false,
+  undoSnapshot: null,
+  undoLabel: "",
+  pendingReturn: null,
+};
+
+const els = {};
+
+function findInitialDayId() {
+  const hit = DAYS.find((d) => d.date === europeToday);
+  return hit ? hit.id : "d02";
+}
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function fmtEuro(n) {
+  return `€${Number(n || 0).toLocaleString("en-US")}`;
+}
+
+function showToast(msg) {
+  els.toast.textContent = msg;
+  els.toast.hidden = false;
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => {
+    els.toast.hidden = true;
+  }, 2800);
+}
+
+async function copyText(text, successMsg = "已複製到剪貼簿") {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast(successMsg);
+  } catch {
+    showToast("瀏覽器未允許自動複製，請手動選取文字複製");
+  }
+}
+
+function setBookingStatus(itemId, status) {
+  state.bookingStatus[itemId] = {
+    status,
+    updatedAt: new Date().toISOString(),
+  };
+  saveState(state);
+  renderAll();
+}
+
+function pushUndo(label) {
+  ui.undoSnapshot = cloneState(state);
+  ui.undoLabel = label;
+  els.undoText.textContent = `已執行：${label}`;
+  els.undoBanner.hidden = false;
+}
+
+function applyHashFiltersOnBoot() {
+  const hash = window.location.hash || "";
+  if (hash.startsWith("#plan=")) {
+    const encoded = hash.slice(6);
+    const decoded = decodeSharePayload(encoded);
+    if (decoded) {
+      // 延後至初次 render 完成後彈出差異預覽，絕不靜默覆蓋
+      setTimeout(() => openShareImportModal(decoded), 80);
+    }
+    return;
+  }
+  if (hash.startsWith("#view=")) {
+    const params = new URLSearchParams(hash.slice(1));
+    const v = params.get("view");
+    if (["todos", "daily", "restaurants", "plan"].includes(v)) ui.view = v;
+    const d = params.get("day");
+    if (d && DAYS.some((x) => x.id === d)) ui.selectedDayId = d;
+    if (v === "restaurants") {
+      for (const k of ["city", "date", "channel", "snapshot", "progress", "q"]) {
+        if (params.has(k)) ui.restFilter[k] = params.get(k) || (k === "q" ? "" : "all");
+      }
+    }
+  }
+}
+
+function syncViewHash() {
+  if (window.location.hash.startsWith("#plan=")) return;
+  const params = new URLSearchParams();
+  params.set("view", ui.view);
+  if (ui.view === "daily") params.set("day", ui.selectedDayId);
+  if (ui.view === "restaurants") {
+    for (const [k, v] of Object.entries(ui.restFilter)) {
+      if (v && v !== "all") params.set(k, v);
+    }
+  }
+  history.replaceState(null, "", `#${params.toString()}`);
+}
+
+function snapshotClass(snap) {
+  if (snap === "slots") return "act";
+  if (snap === "closed" || snap === "full") return "stop";
+  if (snap === "captcha" || snap === "inquiry") return "wait";
+  if (snap === "walkin") return "ok";
+  return "";
+}
+
+function snapshotLabelPrefix(snap) {
+  const map = {
+    slots: "可線上訂",
+    full: "實測已滿",
+    closed: "實測休業",
+    inquiry: "電話／Email",
+    captcha: "需過驗證",
+    walkin: "現場入座",
+  };
+  return map[snap] || "待確認";
+}
+
+function channelLabel(ch) {
+  const map = {
+    online: "線上系統",
+    manual: "電話／Email",
+    walkin: "現場入座",
+    captcha: "線上（需 ALTCHA）",
+    none: "無法原站預訂",
+  };
+  return map[ch] || ch;
+}
+
+function renderProgressSelect(itemId, currentStatus, extraAttrs = "") {
+  const options = Object.entries(PROGRESS_META)
+    .map(
+      ([k, m]) =>
+        `<option value="${k}" ${currentStatus === k ? "selected" : ""}>${m.sym} ${m.label}</option>`
+    )
+    .join("");
+  return `<select class="status-select" data-prog-id="${esc(itemId)}" ${extraAttrs} aria-label="更新訂位進度">${options}</select>`;
+}
+
+function renderProgressPill(itemId) {
+  const st = state.bookingStatus[itemId]?.status || "none";
+  const m = getProgressMeta(st);
+  return `<span class="badge-prog ${m.cls}">${m.sym} ${m.label}</span>`;
+}
+
+function renderRouteRibbon(evalResult) {
+  const cells = DAYS.map((day, idx) => {
+    const prevDay = DAYS[idx - 1];
+    const fromColor = prevDay ? CITY_META[prevDay.cityId].colorVar : "var(--bg)";
+    const toColor = CITY_META[day.cityId].colorVar;
+    const isSwitchDay =
+      day.date === "2026-12-26" ||
+      day.date === "2026-12-28" ||
+      day.date === "2026-12-30" ||
+      day.date === "2027-01-02";
+
+    const bgStyle =
+      day.date === "2026-12-23"
+        ? "background: var(--bg);"
+        : isSwitchDay
+          ? `background: linear-gradient(105deg, ${fromColor} 50%, ${toColor} 50%);`
+          : `background: ${toColor};`;
+
+    const isSelected = ui.view === "daily" && ui.selectedDayId === day.id;
+    const isToday = day.date === europeToday;
+
+    // 記號：住宿 ■、晚餐 ●、選配／主題 ◆
+    let hotelMark = "";
+    if (day.hotelSegId) {
+      const hSt = state.bookingStatus[`hotel_${day.hotelSegId}`]?.status || "none";
+      hotelMark = hSt === "booked" ? "■" : "□";
+    }
+    let dinnerMark = "";
+    const dId = state.meals[day.id]?.dinner;
+    if (dId) {
+      const dSt = state.bookingStatus[`rest_${dId}`]?.status || "none";
+      dinnerMark = dSt === "booked" ? "●" : "○";
+    }
+    const hasSpecial = [...day.core, ...day.optional].some(
+      (a) => state.activities[a.id] && (a.undergroundId || a.morandiOrder || a.category === "溫泉")
+    );
+    const themeMark = hasSpecial ? "◆" : "";
+
+    // 12/28–01/02 下方交通軌
+    const showTrack = day.date >= "2026-12-28" && day.date <= "2027-01-02";
+    const tMode = TRANSPORT_MODES.find((t) => t.id === state.transport) || TRANSPORT_MODES[0];
+    const trackHtml = showTrack ? `<span class="ribbon-track ${tMode.trackStyle}" aria-hidden="true"></span>` : "";
+
+    const decisionBadge =
+      day.date === "2026-12-27" && state.transport === "undecided_1227"
+        ? `<span class="ribbon-decision-dot">決策</span>`
+        : "";
+
+    const cityLabel =
+      idx === 0
+        ? "台北出發"
+        : day.date === "2027-01-06"
+          ? "返台"
+          : CITY_META[day.cityId].short || CITY_META[day.cityId].label;
+
+    return `
+      <button type="button" class="ribbon-cell ${isSelected ? "is-selected" : ""} ${isToday ? "is-today" : ""}"
+        style="${bgStyle}" data-jump-day="${day.id}" title="${esc(day.date + "（" + day.weekday + "）" + day.cityLabel)}">
+        <span class="ribbon-date">${day.date.slice(5).replace("-", "/")}</span>
+        <span class="ribbon-city">${esc(cityLabel)}</span>
+        ${decisionBadge}
+        <span class="ribbon-marks" aria-hidden="true">${hotelMark}${dinnerMark}${themeMark}</span>
+        ${trackHtml}
+      </button>`;
+  }).join("");
+
+  els.routeRibbon.innerHTML = cells;
+  const curDay = DAYS.find((d) => d.id === ui.selectedDayId) || DAYS[1];
+  const tMode = TRANSPORT_MODES.find((t) => t.id === state.transport) || TRANSPORT_MODES[0];
+  els.ribbonMobileLabel.textContent = `15 日路線走廊｜目前：${curDay.date.slice(5).replace("-", "/")} ${curDay.cityLabel}`;
+  els.transportBadgeText.textContent = `中段交通：${tMode.shortLabel}｜住宿總計 ${fmtEuro(evalResult.hotelTotals.totalPrice)}`;
+}
+
+function renderKpiBar(evalResult) {
+  const { hotelTotals, collectedMugs, selectedUgCount, totalUgCount, selectedMorandiCount, totalMorandiCount, conflicts } = evalResult;
+  const openTodos = countOpenTodos(TODO_ITEMS, state.bookingStatus);
+
+  els.kpiBar.innerHTML = `
+    <div class="kpi-chip">
+      <span class="kpi-label">預估飯店（13 晚）</span>
+      <span class="kpi-val">${fmtEuro(hotelTotals.totalPrice)}</span>
+      <span class="kpi-sub">未扣 GHA D$｜換宿 ${hotelTotals.switches} 次</span>
+    </div>
+    <div class="kpi-chip">
+      <span class="kpi-label">Hilton / GHA</span>
+      <span class="kpi-val">${hotelTotals.hiltonNights} 晚 / ${hotelTotals.ghaNights} 晚</span>
+      <span class="kpi-sub">FHR 選項：${hotelTotals.fhrCount} 段</span>
+    </div>
+    <div class="kpi-chip">
+      <span class="kpi-label">真天然溫泉宿</span>
+      <span class="kpi-val">${hotelTotals.thermalNights} 晚</span>
+      <span class="kpi-sub">不含一般加熱水療池</span>
+    </div>
+    <div class="kpi-chip">
+      <span class="kpi-label">聖誕陶瓷杯</span>
+      <span class="kpi-val">已選 ${collectedMugs}</span>
+      <span class="kpi-sub">可得 8–12 款（手提防碎）</span>
+    </div>
+    <div class="kpi-chip">
+      <span class="kpi-label">地下古蹟 / 莫蘭迪</span>
+      <span class="kpi-val">${selectedUgCount}/${totalUgCount} · ${selectedMorandiCount}/${totalMorandiCount}</span>
+      <span class="kpi-sub">12 大地底 × 4 館年代線</span>
+    </div>
+    <div class="kpi-chip">
+      <span class="kpi-label">待辦 / 提醒</span>
+      <span class="kpi-val">${openTodos} 待處理 · ${conflicts.length} 提醒</span>
+      <span class="kpi-sub">快照距今 ${snapshotAge} 天</span>
+    </div>
+  `;
+
+  els.navCountTodos.textContent = `${openTodos} 待辦`;
+  els.navCountRestaurants.textContent = `${RESTAURANTS.length} 筆`;
+  els.navCountConflicts.textContent = `${conflicts.length} 提醒`;
+}
+
+function renderNavState() {
+  document.querySelectorAll("[data-view]").forEach((btn) => {
+    const active = btn.dataset.view === ui.view;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-current", active ? "page" : "false");
+  });
+
+  // 手機底欄條件式「P 車庫」按鈕：僅在 12/28–01/02 且非免自駕時顯示
+  const curDay = DAYS.find((d) => d.id === ui.selectedDayId);
+  const showZtlBtn =
+    state.transport !== "no_drive" &&
+    curDay &&
+    curDay.date >= "2026-12-28" &&
+    curDay.date <= "2027-01-02";
+  els.btnMobileZtl.hidden = !showZtlBtn;
+}
+
+// ---------- VIEW 1: 待辦與訂位 ----------
+function renderTodosView(evalResult) {
+  const groups = ["all", "住宿", "票券", "餐廳", "交通"];
+  const visible = TODO_ITEMS.filter((item) => {
+    const st = state.bookingStatus[item.id]?.status || "none";
+    if (ui.todoGroup !== "all" && item.group !== ui.todoGroup) return false;
+    if (ui.todoFilter === "open") return st === "none" || st === "contacted";
+    if (ui.todoFilter === "done") return st === "booked" || st === "not_needed" || st === "skipped";
+    return true;
+  });
+
+  const groupCounts = { all: TODO_ITEMS.length };
+  for (const it of TODO_ITEMS) groupCounts[it.group] = (groupCounts[it.group] || 0) + 1;
+
+  const conflictHtml = evalResult.conflicts.length
+    ? `<div class="alert-box ${evalResult.conflicts.some((c) => c.severity === "stop") ? "stop" : ""}">
+        <strong>目前行程衝突與決策提醒（${evalResult.conflicts.length} 項）</strong>
+        <ul>${evalResult.conflicts.map((c) => `<li>[${esc(c.scope)}] ${esc(c.message)}</li>`).join("")}</ul>
+      </div>`
+    : "";
+
+  const rowsHtml = visible.length
+    ? visible
+        .map((item) => {
+          const st = state.bookingStatus[item.id]?.status || "none";
+          const linkBtn = item.url
+            ? `<a class="btn btn-sm btn-act" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" data-track-id="${esc(item.id)}" data-track-label="${esc(item.title)}" data-track-action="link">開啟 ${esc(item.linkLabel || "連結")} ↗</a>`
+            : "";
+          const dayHit = DAYS.find((d) => d.date === item.date);
+          const dayJump = dayHit
+            ? `<button type="button" class="btn btn-sm btn-outline" data-jump-day="${dayHit.id}">看 ${item.date.slice(5).replace("-", "/")} 行程</button>`
+            : "";
+
+          return `
+            <article class="card">
+              <div class="todo-row">
+                <div>
+                  <div class="card-title-row">
+                    <h3 class="card-title">${esc(item.title)}</h3>
+                  </div>
+                  <p class="card-sub">${esc(item.detail)}</p>
+                  <div class="card-meta">
+                    <span class="tag">${esc(item.group)}</span>
+                    <span class="tag">優先序：${esc(item.priority)}</span>
+                    <span class="tag tabular">${esc(item.date)}</span>
+                    ${renderProgressPill(item.id)}
+                  </div>
+                </div>
+                <div class="todo-controls">
+                  ${renderProgressSelect(item.id, st)}
+                  <div class="flex-row">${linkBtn}${dayJump}</div>
+                </div>
+              </div>
+            </article>`;
+        })
+        .join("")
+    : `<div class="empty-state">目前篩選條件下無待辦項目。</div>`;
+
+  // 若在「進行中／已完成」呈現精簡飯店訂位連動卡
+  const hotelQuickCards = evalResult.hotelTotals.chosen
+    .map(({ seg, opt }) => {
+      const id = `hotel_${seg.id}`;
+      const st = state.bookingStatus[id]?.status || "none";
+      return `
+        <div class="card">
+          <div class="todo-row">
+            <div>
+              <div class="card-title">${esc(seg.label)}｜${esc(opt.name)}</div>
+              <p class="card-sub tabular">${esc(seg.dates)}（${opt.nights} 晚）｜${fmtEuro(opt.totalPrice)}｜${esc(opt.breakfast)}</p>
+            </div>
+            <div class="todo-controls">
+              ${renderProgressSelect(id, st)}
+            </div>
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  return `
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">待辦與訂位行動清單</h2>
+        <span class="section-desc">行前預設頁｜點擊外連訂位後返回本頁，系統會詢問是否更新狀態</span>
+      </div>
+      ${conflictHtml}
+      <div class="filter-bar" style="margin-top:12px;">
+        <div class="filter-group">
+          <label for="todoFilterSel">狀態檢視</label>
+          <select id="todoFilterSel">
+            <option value="open" ${ui.todoFilter === "open" ? "selected" : ""}>待處理（未訂／已寄信）</option>
+            <option value="all" ${ui.todoFilter === "all" ? "selected" : ""}>全部項目（${TODO_ITEMS.length}）</option>
+            <option value="done" ${ui.todoFilter === "done" ? "selected" : ""}>已終結（已訂妥／免訂／不去）</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="todoGroupSel">分類</label>
+          <select id="todoGroupSel">
+            ${groups
+              .map((g) => `<option value="${g}" ${ui.todoGroup === g ? "selected" : ""}>${g === "all" ? "全部分類" : g}（${groupCounts[g] || 0}）</option>`)
+              .join("")}
+          </select>
+        </div>
+        <div class="filter-group" style="flex:0 0 auto; min-width:auto;">
+          <label>快捷</label>
+          <button type="button" class="btn btn-outline" data-view-jump="restaurants">瀏覽 ${RESTAURANTS.length} 筆餐廳索引 →</button>
+        </div>
+      </div>
+      ${rowsHtml}
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">目前選定之 5 段住宿訂位追蹤（13 晚）</h2>
+        <button type="button" class="btn btn-sm btn-outline" data-view-jump="plan">更換飯店／範本 →</button>
+      </div>
+      ${hotelQuickCards}
+    </section>
+  `;
+}
+
+// ---------- VIEW 2: 每日行程 (Left 65% / Right 35% sticky rail) ----------
+function renderDailyView(evalResult) {
+  const day = DAYS.find((d) => d.id === ui.selectedDayId) || DAYS[1];
+  const city = CITY_META[day.cityId];
+  const dayStripHtml = DAYS.map(
+    (d) => `
+      <button type="button" class="day-pill ${d.id === day.id ? "is-active" : ""}" data-jump-day="${d.id}">
+        <span class="dp-date">${d.date.slice(5).replace("-", "/")}（${d.weekday}）</span>
+        <span class="dp-city">${esc(CITY_META[d.cityId].short || CITY_META[d.cityId].label)}</span>
+      </button>`
+  ).join("");
+
+  const themePills = [
+    ["all", "當日全部"],
+    ["mug", `聖誕杯（已選 ${evalResult.collectedMugs}｜可得 8–12 款）`],
+    ["underground", `地下古蹟（${evalResult.selectedUgCount}/12）`],
+    ["morandi", `莫蘭迪四館（${evalResult.selectedMorandiCount}/4）`],
+    ["thermal", "ZTL 車庫速查"],
+  ]
+    .map(
+      ([k, label]) =>
+        `<button type="button" class="pill-btn ${ui.dailyTheme === k ? "is-active" : ""}" data-daily-theme="${k}">${esc(label)}</button>`
+    )
+    .join("");
+
+  // 跨日主題檢視パネル（不佔頂層導覽）
+  if (ui.dailyTheme !== "all") {
+    return `
+      <div class="day-strip">${dayStripHtml}</div>
+      <div class="theme-pills">${themePills}</div>
+      ${renderThemePanel(evalResult)}
+    `;
+  }
+
+  const renderActRow = (act, isCore) => {
+    const checked = !!state.activities[act.id];
+    const branchHtml = act.branchNote
+      ? state.transport === "self_drive"
+        ? `<p class="muted" style="margin-top:4px;"><strong>自駕分支：</strong>${esc(act.branchNote.self_drive)}</p>`
+        : state.transport === "no_drive"
+          ? `<p class="muted" style="margin-top:4px;"><strong>免自駕分支：</strong>${esc(act.branchNote.no_drive)}</p>`
+          : `<div class="alert-box info" style="margin-top:6px;">
+              <strong>12/27 未決，並列雙分支：</strong>
+              <ul>
+                <li>自駕：${esc(act.branchNote.self_drive)}</li>
+                <li>免自駕：${esc(act.branchNote.no_drive)}</li>
+              </ul>
+            </div>`
+      : "";
+
+    const carWarn =
+      act.requiresCar && state.transport === "no_drive"
+        ? `<span class="badge-snap stop">需自駕</span>`
+        : act.requiresCar
+          ? `<span class="badge-snap wait">自駕限定</span>`
+          : "";
+
+    return `
+      <div class="check-item ${checked ? "" : "is-dim"}">
+        <input type="checkbox" id="chk_${esc(act.id)}" data-act-id="${esc(act.id)}" ${checked ? "checked" : ""} />
+        <div class="check-body">
+          <label for="chk_${esc(act.id)}" style="cursor:pointer; display:block;">
+            <span class="check-time">${esc(act.time || "彈性")}</span>
+            <span class="check-title">${esc(act.title)}</span>
+          </label>
+          <div class="card-meta">
+            <span class="tag">${isCore ? "核心" : "選配"}</span>
+            <span class="tag">${esc(act.category)}</span>
+            ${act.era ? `<span class="tag">${esc(act.era)}</span>` : ""}
+            ${act.price ? `<span class="tag tabular">${esc(act.price)}</span>` : ""}
+            ${carWarn}
+          </div>
+          ${branchHtml}
+          <details class="card-details">
+            <summary>開放規則與備註</summary>
+            <p>${esc(act.bookingRule || "無特殊規定")}</p>
+          </details>
+        </div>
+      </div>`;
+  };
+
+  // 當日飯店
+  const hotelInfo = day.hotelSegId
+    ? (() => {
+        const seg = HOTEL_SEGMENTS.find((s) => s.id === day.hotelSegId);
+        const opt = findHotelOption(day.hotelSegId, state.hotels[day.hotelSegId]);
+        return { seg, opt };
+      })()
+    : null;
+
+  // 當日餐廳選擇器（含規則即時檢查）
+  const renderMealBox = (mealKey, title) => {
+    const pickedId = state.meals[day.id]?.[mealKey] || "";
+    const optionIds = new Set(mealKey === "lunch" ? day.lunchOptions : day.dinnerOptions);
+    if (pickedId) optionIds.add(pickedId);
+    // 也列出同城其他可考慮餐廳
+    for (const r of RESTAURANTS) {
+      if (r.cityId === day.cityId) optionIds.add(r.id);
+    }
+
+    const optsHtml = [`<option value="">— 尚未排定／自理 —</option>`];
+    for (const rid of optionIds) {
+      const r = findRestaurant(rid);
+      if (!r) continue;
+      const chk = checkRestaurantForSlot(r, day.date, mealKey);
+      const mark = !chk.allowed ? "［⛔ " : chk.severity === "wait" ? "［⚠ " : "［✓ ";
+      const suffix = !chk.allowed ? "不可用］" : chk.severity === "wait" ? "有條件］" : `${snapshotLabelPrefix(r.snapshot20261220)}］`;
+      optsHtml.push(
+        `<option value="${esc(r.id)}" ${pickedId === r.id ? "selected" : ""}>${mark}${suffix} ${esc(r.name)}</option>`
+      );
+    }
+
+    const pickedRest = findRestaurant(pickedId);
+    let detailHtml = "";
+    if (pickedRest) {
+      const chk = checkRestaurantForSlot(pickedRest, day.date, mealKey);
+      const progId = `rest_${pickedRest.id}`;
+      const st = state.bookingStatus[progId]?.status || "none";
+      const slotNote = pickedRest.liveSlotsByDate?.[day.date]?.[mealKey] || pickedRest.snapshotLabel;
+      const altLinks =
+        !chk.allowed && chk.alternatives.length
+          ? `<div style="margin-top:6px;">可改選同城通過規則之餐廳：${chk.alternatives
+              .map(
+                (a) =>
+                  `<button type="button" class="btn btn-sm btn-outline" style="margin:2px 4px 0 0;" data-assign-meal="${day.id}|${mealKey}|${a.id}">${esc(a.name)}</button>`
+              )
+              .join("")}</div>`
+          : "";
+
+      const alertHtml =
+        chk.severity === "stop" || chk.severity === "wait"
+          ? `<div class="alert-box ${chk.severity === "stop" ? "stop" : ""}">${esc(chk.reason)}${altLinks}</div>`
+          : "";
+
+      detailHtml = `
+        <div class="card-meta">
+          <span class="badge-snap ${snapshotClass(pickedRest.snapshot20261220)}">${esc(snapshotLabelPrefix(pickedRest.snapshot20261220))}｜12/20</span>
+          ${renderProgressPill(progId)}
+        </div>
+        <p class="muted" style="margin-top:6px;">${esc(slotNote)}</p>
+        ${alertHtml}
+        <div class="card-actions">
+          ${renderProgressSelect(progId, st)}
+          ${pickedRest.bookingUrl ? `<a class="btn btn-sm btn-act" href="${esc(pickedRest.bookingUrl)}" target="_blank" rel="noopener noreferrer" data-track-id="${esc(progId)}" data-track-label="${esc(pickedRest.name)}" data-track-action="link">訂位頁 ↗</a>` : ""}
+          ${pickedRest.phone ? `<a class="btn btn-sm btn-outline" href="tel:${esc(pickedRest.phone.replace(/[^+\d]/g, ""))}" data-track-id="${esc(progId)}" data-track-label="${esc(pickedRest.name)}" data-track-action="tel">撥號</a>` : ""}
+          ${pickedRest.email ? `<button type="button" class="btn btn-sm btn-outline" data-open-email="${esc(pickedRest.id)}|${day.date}|${mealKey}">訂位信</button>` : ""}
+        </div>`;
+    }
+
+    return `
+      <div class="meal-box">
+        <div class="meal-head">
+          <strong>${title}</strong>
+          <button type="button" class="btn btn-sm btn-ghost" data-filter-rest-date="${day.date}" data-filter-rest-city="${day.cityId}">篩選當日餐廳 →</button>
+        </div>
+        <select class="meal-select" data-meal-slot="${day.id}|${mealKey}" aria-label="${day.date} ${title}">
+          ${optsHtml.join("")}
+        </select>
+        ${detailHtml}
+      </div>`;
+  };
+
+  // 當日聖誕杯
+  const dayMugsHtml = day.mugIds.length
+    ? `<div class="card">
+        <h3 class="card-title" style="margin-bottom:8px;">當日可得聖誕馬克杯</h3>
+        ${day.mugIds
+          .map((mid) => {
+            const m = MUGS.find((x) => x.id === mid);
+            if (!m) return "";
+            const checked = !!state.mugs[m.id];
+            return `
+              <div class="check-item">
+                <input type="checkbox" id="mug_${esc(m.id)}" data-mug-id="${esc(m.id)}" ${checked ? "checked" : ""} />
+                <div class="check-body">
+                  <label for="mug_${esc(m.id)}" style="cursor:pointer;"><strong>${esc(m.name)}</strong></label>
+                  <p class="muted">${esc(m.note)}</p>
+                </div>
+              </div>`;
+          })
+          .join("")}
+      </div>`
+    : "";
+
+  const prevDay = DAYS[day.dayNum - 2];
+  const nextDay = DAYS[day.dayNum];
+
+  return `
+    <div class="day-strip">${dayStripHtml}</div>
+    <div class="theme-pills">${themePills}</div>
+
+    <div class="daily-workbench">
+      <div class="daily-main">
+        <article class="card day-header-card" style="border-left-color:${city.colorVar};">
+          <div class="day-header-grid">
+            <div>
+              <p class="eyebrow"><span class="latin tabular">${day.date}（${day.weekday}）</span> · Day ${day.dayNum} / 15</p>
+              <h2 class="day-title">${esc(day.cityLabel)}</h2>
+              <div class="day-meta">
+                <span class="tag ${city.tagClass}">${esc(city.latin)}</span>
+                <span class="tag tabular">日照／時間：${esc(day.daylight)}</span>
+                ${day.date === europeToday ? `<span class="badge-prog booked">歐洲當地今日</span>` : ""}
+              </div>
+            </div>
+            <div class="flex-row">
+              ${prevDay ? `<button type="button" class="btn btn-sm btn-outline" data-jump-day="${prevDay.id}">← 前一日</button>` : ""}
+              ${nextDay ? `<button type="button" class="btn btn-sm btn-outline" data-jump-day="${nextDay.id}">下一日 →</button>` : ""}
+            </div>
+          </div>
+          ${day.alerts.length ? `<div class="alert-box"><ul>${day.alerts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : ""}
+        </article>
+
+        <section class="section-block" style="margin-top:16px;">
+          <div class="section-head">
+            <h3 class="section-title">核心行程（${day.core.length}）</h3>
+            <span class="section-desc">可依體力與偏好自由勾選／取消</span>
+          </div>
+          ${day.core.map((a) => renderActRow(a, true)).join("")}
+        </section>
+
+        ${day.optional.length
+          ? `<section class="section-block">
+              <div class="section-head">
+                <h3 class="section-title">可刪選配與雙模型升級（${day.optional.length}）</h3>
+              </div>
+              ${day.optional.map((a) => renderActRow(a, false)).join("")}
+            </section>`
+          : ""}
+
+        <section class="section-block">
+          <div class="section-head">
+            <h3 class="section-title">個人備註（僅存本機，不含於分享連結）</h3>
+          </div>
+          <textarea class="note-area" id="dayNoteArea" data-note-day="${day.id}" placeholder="紀錄訂位代號、會合點或臨時想法（分享給旅伴時會自動排除）...">${esc(state.notes[day.id] || "")}</textarea>
+        </section>
+      </div>
+
+      <aside class="daily-side" aria-label="當日住宿與餐飲操作欄">
+        ${hotelInfo
+          ? `<div class="card">
+              <p class="muted">今晚住宿（${esc(hotelInfo.seg.dates)}）</p>
+              <h3 class="card-title" style="margin-top:2px;">${esc(hotelInfo.opt.name)}</h3>
+              <p class="card-sub tabular">${fmtEuro(hotelInfo.opt.pricePerNight)}/晚 · ${esc(hotelInfo.opt.program)}</p>
+              <div class="card-meta">
+                ${renderProgressPill(`hotel_${hotelInfo.seg.id}`)}
+                <button type="button" class="btn btn-sm btn-ghost" data-view-jump="plan">換飯店</button>
+              </div>
+              <details class="card-details">
+                <summary>早餐、升等與停車／ZTL</summary>
+                <p><strong>餐食：</strong>${esc(hotelInfo.opt.breakfast)}</p>
+                <p><strong>ZTL／交通：</strong>${esc(hotelInfo.opt.ztlNote)}</p>
+              </details>
+            </div>`
+          : `<div class="card"><p class="muted">當日無地面住宿（機上／返台）。</p></div>`}
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:8px;">當日午晚餐選擇與規則檢查</h3>
+          ${renderMealBox("lunch", "午餐")}
+          ${renderMealBox("dinner", "晚餐")}
+        </div>
+
+        ${dayMugsHtml}
+      </aside>
+    </div>
+  `;
+}
+
+function renderThemePanel(evalResult) {
+  if (ui.dailyTheme === "mug") {
+    return `
+      <section class="section-block">
+        <div class="section-head">
+          <h2 class="section-title">聖誕陶瓷馬克杯收集清單（已選 ${evalResult.collectedMugs}｜可得 8–12 款）</h2>
+          <span class="section-desc">ANA SFC 每人 +1 件託運額度：厚大衣全託運，陶瓷杯（含金屬釉杯）全數手提上機防碎</span>
+        </div>
+        <div class="grid-2">
+          ${MUGS.map((m) => {
+            const checked = !!state.mugs[m.id];
+            const city = CITY_META[m.cityId];
+            return `
+              <div class="check-item ${checked ? "" : "is-dim"}">
+                <input type="checkbox" id="tmug_${esc(m.id)}" data-mug-id="${esc(m.id)}" ${checked ? "checked" : ""} />
+                <div class="check-body">
+                  <label for="tmug_${esc(m.id)}" style="cursor:pointer;"><strong>${esc(m.name)}</strong></label>
+                  <div class="card-meta">
+                    <span class="tag ${city.tagClass}">${esc(m.city)}</span>
+                    <span class="tag tabular">${esc(m.date)}</span>
+                    ${m.requiresCar ? `<span class="badge-snap wait">自駕選配</span>` : ""}
+                  </div>
+                  <p class="muted" style="margin-top:4px;">${esc(m.note)}</p>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>
+      </section>`;
+  }
+
+  if (ui.dailyTheme === "underground") {
+    return `
+      <section class="section-block">
+        <div class="section-head">
+          <h2 class="section-title">12 大地下城・墓穴・銀礦・岩洞清單（已排入 ${evalResult.selectedUgCount}/12）</h2>
+          <span class="section-desc">點擊日期按鈕可直接跳往該日行程勾選或取消</span>
+        </div>
+        <div class="grid-2">
+          ${UNDERGROUND_SITES.map((u) => {
+            const active = evalResult.selectedUgIds.has(u.id);
+            const dayHit = DAYS.find((d) => d.date === u.dateHint);
+            return `
+              <article class="card ${active ? "is-selected" : ""}">
+                <div class="card-title-row">
+                  <h3 class="card-title">${u.num}. ${esc(u.name)}</h3>
+                  <span class="badge-prog ${active ? "booked" : "none"}">${active ? "● 已排入" : "○ 未排入"}</span>
+                </div>
+                <div class="card-meta">
+                  <span class="tag">${esc(u.region)}</span>
+                  <span class="tag">${esc(u.era)}</span>
+                  <span class="tag tabular">${esc(u.hours)}</span>
+                </div>
+                <p class="card-sub" style="margin-top:6px;">${esc(u.detail)}</p>
+                ${dayHit ? `<div class="card-actions"><button type="button" class="btn btn-sm btn-outline" data-jump-day="${dayHit.id}">前往 ${u.dateHint.slice(5).replace("-", "/")} 調整</button></div>` : ""}
+              </article>`;
+          }).join("")}
+        </div>
+      </section>`;
+  }
+
+  if (ui.dailyTheme === "morandi") {
+    return `
+      <section class="section-block">
+        <div class="section-head">
+          <h2 class="section-title">莫蘭迪米蘭四館年代演進策展順序（已排入 ${evalResult.selectedMorandiCount}/4）</h2>
+          <span class="section-desc">依創作年代對照觀看：形而上 → 過渡 → 風景量體 → 極簡灰階</span>
+        </div>
+        <div class="grid-2">
+          ${MORANDI_STOPS.map((m) => {
+            const active = evalResult.selectedMorandi.has(m.order);
+            const dayHit = DAYS.find((d) => d.date === m.date);
+            return `
+              <article class="card ${active ? "is-selected" : ""}">
+                <div class="card-title-row">
+                  <h3 class="card-title">#${m.order}｜${esc(m.name)}</h3>
+                  <span class="badge-prog ${active ? "booked" : "none"}">${active ? "● 已排入" : "○ 未排入"}</span>
+                </div>
+                <div class="card-meta">
+                  <span class="tag city-5">${esc(m.era)}</span>
+                  <span class="tag tabular">${esc(m.date)}</span>
+                </div>
+                <p class="card-sub" style="margin-top:6px;"><strong>看點：</strong>${esc(m.work)}</p>
+                <p class="muted" style="margin-top:4px;">${esc(m.note)}</p>
+                ${dayHit ? `<div class="card-actions"><button type="button" class="btn btn-sm btn-outline" data-jump-day="${dayHit.id}">前往 ${m.date.slice(5).replace("-", "/")} 調整</button></div>` : ""}
+              </article>`;
+          }).join("")}
+        </div>
+      </section>`;
+  }
+
+  // ZTL 車庫速查
+  return `
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">ZTL 外圍 0–6 分鐘車庫與白名單三步驟</h2>
+        <span class="section-desc">目前交通模式：${esc((TRANSPORT_MODES.find((t) => t.id === state.transport) || TRANSPORT_MODES[0]).label)}</span>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <h3 class="card-title">入住 ZTL 內飯店（合法開入免走遠路）三步驟</h3>
+        <ol style="margin:6px 0 0; padding-left:20px; font-size:0.9rem;">
+          <li>訂房後寫信預約車位並索取建議進城路線（勿盲跟導航小巷）。</li>
+          <li>取車取得車牌（Targa）當下拍照傳給飯店預先登錄。</li>
+          <li>櫃檯報到時再次確認已寫入市政白名單，收據與確認信拍照留存 1 年。</li>
+        </ol>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>城市</th><th>ZTL 外圍車庫</th><th>步行時間</th><th>對應景點／用途</th></tr></thead>
+          <tbody>
+            ${ZTL_GARAGES.map(
+              (g) => `<tr><td><strong>${esc(g.city)}</strong></td><td class="latin">${esc(g.garage)}</td><td>${esc(g.walk)}</td><td>${esc(g.target)}</td></tr>`
+            ).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
+// ---------- VIEW 3: 餐廳索引 (25 筆正本) ----------
+function renderRestaurantsView() {
+  const f = ui.restFilter;
+  const cities = [["all", "全部城市"], ...Object.values(CITY_META).map((c) => [c.id, c.label])];
+  const datesSet = new Set();
+  RESTAURANTS.forEach((r) => r.targetDates.forEach((d) => datesSet.add(d)));
+  const allDates = Array.from(datesSet).sort();
+
+  const filtered = RESTAURANTS.filter((r) => {
+    if (f.city !== "all" && r.cityId !== f.city) return false;
+    if (f.date !== "all" && !r.targetDates.includes(f.date)) return false;
+    if (f.channel !== "all" && r.channel !== f.channel) return false;
+    if (f.snapshot !== "all" && r.snapshot20261220 !== f.snapshot) return false;
+    const st = state.bookingStatus[`rest_${r.id}`]?.status || "none";
+    if (f.progress !== "all" && st !== f.progress) return false;
+    if (f.q.trim()) {
+      const hay = `${r.name} ${r.city} ${r.category} ${r.spaceFeature} ${r.signatureDish} ${r.correction}`.toLowerCase();
+      if (!hay.includes(f.q.trim().toLowerCase())) return false;
+    }
+    return true;
+  });
+
+  // 查詢各餐廳目前被排在哪些日子的午/晚餐
+  const scheduledMap = {};
+  for (const day of DAYS) {
+    for (const meal of ["lunch", "dinner"]) {
+      const rid = state.meals[day.id]?.[meal];
+      if (!rid) continue;
+      if (!scheduledMap[rid]) scheduledMap[rid] = [];
+      scheduledMap[rid].push({ day, meal });
+    }
+  }
+
+  const cardsHtml = filtered.length
+    ? filtered
+        .map((r) => {
+          const progId = `rest_${r.id}`;
+          const st = state.bookingStatus[progId]?.status || "none";
+          const scheduled = scheduledMap[r.id] || [];
+          const scheduledBadges = scheduled
+            .map(
+              (s) =>
+                `<button type="button" class="btn btn-sm btn-outline" data-jump-day="${s.day.id}">已排 ${s.day.date.slice(5).replace("-", "/")} ${s.meal === "lunch" ? "午" : "晚"}</button>`
+            )
+            .join("");
+
+          const slotSummary = Object.entries(r.liveSlotsByDate || {})
+            .map(([d, obj]) => {
+              const parts = [];
+              if (obj.lunch) parts.push(`午：${obj.lunch}`);
+              if (obj.dinner) parts.push(`晚：${obj.dinner}`);
+              return `<li><strong class="tabular">${d.slice(5).replace("-", "/")}</strong>｜${esc(parts.join("；"))}</li>`;
+            })
+            .join("");
+
+          const firstDate = f.date !== "all" && r.targetDates.includes(f.date) ? f.date : r.targetDates[0];
+          const firstMeal = r.meals.includes("dinner") ? "dinner" : "lunch";
+
+          return `
+            <article class="card ${r.rules?.wholeTripUnavailable ? "is-blocked" : ""}">
+              <div class="card-title-row">
+                <div>
+                  <h3 class="card-title">${esc(r.name)}</h3>
+                  <p class="card-sub">${esc(r.city)} · ${esc(r.category)}｜${esc(r.spaceFeature)}</p>
+                </div>
+                <div class="flex-row">
+                  <span class="badge-snap ${snapshotClass(r.snapshot20261220)}">${esc(snapshotLabelPrefix(r.snapshot20261220))}｜12/20 實測</span>
+                  ${renderProgressPill(progId)}
+                </div>
+              </div>
+
+              <div class="card-meta">
+                <span class="tag">${esc(channelLabel(r.channel))}</span>
+                <span class="tag tabular">${esc(r.targetDates.map((d) => d.slice(5).replace("-", "/")).join("、"))}</span>
+                ${r.correction ? `<span class="badge-snap ${r.rules?.wholeTripUnavailable ? "stop" : "wait"}">${esc(r.correction)}</span>` : ""}
+              </div>
+
+              <div class="card-actions">
+                ${renderProgressSelect(progId, st)}
+                ${r.bookingUrl ? `<a class="btn btn-sm btn-act" href="${esc(r.bookingUrl)}" target="_blank" rel="noopener noreferrer" data-track-id="${esc(progId)}" data-track-label="${esc(r.name)}" data-track-action="link">${r.channel === "captcha" ? "訂位頁（需勾驗證）↗" : "訂位／官網 ↗"}</a>` : ""}
+                ${r.menuPdfUrl ? `<a class="btn btn-sm btn-outline" href="${esc(r.menuPdfUrl)}" target="_blank" rel="noopener noreferrer">跨年菜單 PDF ↗</a>` : ""}
+                ${r.phone ? `<a class="btn btn-sm btn-outline" href="tel:${esc(r.phone.replace(/[^+\d]/g, ""))}" data-track-id="${esc(progId)}" data-track-label="${esc(r.name)}" data-track-action="tel">${esc(r.phone)}</a>` : ""}
+                ${r.email ? `<button type="button" class="btn btn-sm btn-outline" data-open-email="${esc(r.id)}|${firstDate}|${firstMeal}">複製${r.lang === "de" ? "德文" : "義文"}訂位信</button>` : ""}
+                ${scheduledBadges}
+              </div>
+
+              <details class="card-details">
+                <summary>展開實測時段、招牌菜與價格／規則</summary>
+                <p><strong>招牌菜：</strong>${esc(r.signatureDish)}</p>
+                <p><strong>價位與規定：</strong>${esc(r.priceRule)}</p>
+                ${r.address ? `<p><strong>地址：</strong>${esc(r.address)}</p>` : ""}
+                ${slotSummary ? `<ul>${slotSummary}</ul>` : `<p class="muted">目標日無線上可選時段。</p>`}
+              </details>
+            </article>`;
+        })
+        .join("")
+    : `<div class="empty-state">找不到符合篩選條件的餐廳。</div>`;
+
+  return `
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">餐廳索引（顯示 ${filtered.length} / ${RESTAURANTS.length} 筆）</h2>
+        <span class="section-desc">24 家目標餐廳（Schwarzreiter／Cracco 各拆兩館獨立追蹤規則）＋1 家同頁附帶發現＝共 ${RESTAURANTS.length} 筆卡片｜快照基準：2026-12-20</span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label for="rfCity">城市</label>
+          <select id="rfCity">${cities.map(([k, l]) => `<option value="${k}" ${f.city === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+        </div>
+        <div class="filter-group">
+          <label for="rfDate">目標日期</label>
+          <select id="rfDate">
+            <option value="all" ${f.date === "all" ? "selected" : ""}>全部日期</option>
+            ${allDates.map((d) => `<option value="${d}" ${f.date === d ? "selected" : ""}>${d.slice(5).replace("-", "/")}</option>`).join("")}
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="rfChannel">訂位管道</label>
+          <select id="rfChannel">
+            <option value="all" ${f.channel === "all" ? "selected" : ""}>全部管道</option>
+            <option value="online" ${f.channel === "online" ? "selected" : ""}>線上系統</option>
+            <option value="manual" ${f.channel === "manual" ? "selected" : ""}>電話／Email</option>
+            <option value="walkin" ${f.channel === "walkin" ? "selected" : ""}>現場入座</option>
+            <option value="captcha" ${f.channel === "captcha" ? "selected" : ""}>需手動 ALTCHA</option>
+            <option value="none" ${f.channel === "none" ? "selected" : ""}>原站無法訂</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="rfSnap">12/20 實測狀態</label>
+          <select id="rfSnap">
+            <option value="all" ${f.snapshot === "all" ? "selected" : ""}>全部狀態</option>
+            <option value="slots" ${f.snapshot === "slots" ? "selected" : ""}>可線上訂</option>
+            <option value="inquiry" ${f.snapshot === "inquiry" ? "selected" : ""}>電話／Email</option>
+            <option value="walkin" ${f.snapshot === "walkin" ? "selected" : ""}>現場入座</option>
+            <option value="captcha" ${f.snapshot === "captcha" ? "selected" : ""}>需過驗證</option>
+            <option value="full" ${f.snapshot === "full" ? "selected" : ""}>實測已滿</option>
+            <option value="closed" ${f.snapshot === "closed" ? "selected" : ""}>實測休業</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="rfProg">個人進度</label>
+          <select id="rfProg">
+            <option value="all" ${f.progress === "all" ? "selected" : ""}>全部進度</option>
+            ${Object.entries(PROGRESS_META)
+              .map(([k, m]) => `<option value="${k}" ${f.progress === k ? "selected" : ""}>${m.sym} ${m.label}</option>`)
+              .join("")}
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="rfQ">關鍵字</label>
+          <input type="search" id="rfQ" placeholder="酒窖、歌劇、米其林..." value="${esc(f.q)}" />
+        </div>
+      </div>
+
+      ${cardsHtml}
+    </section>
+  `;
+}
+
+// ---------- VIEW 4: 行程方案 (範本 / 5 段住宿 / 交通 / 未選項目與取捨) ----------
+function renderPlanView() {
+  const presetsHtml = PRESETS.map((p) => {
+    const isCur = state.presetId === p.id;
+    let total = 0;
+    let hilton = 0;
+    let thermal = 0;
+    let gha = 0;
+    for (const [segId, hid] of Object.entries(p.hotels)) {
+      const opt = findHotelOption(segId, hid);
+      if (opt) {
+        total += opt.totalPrice;
+        hilton += opt.hiltonNights;
+        thermal += opt.thermalNights;
+        gha += opt.ghaNights;
+      }
+    }
+    return `
+      <article class="card preset-card ${isCur ? "is-selected" : ""}">
+        <div>
+          <h3 class="card-title">${esc(p.name)}</h3>
+          <p class="card-sub" style="margin-top:4px;">${esc(p.summary)}</p>
+          <div class="card-meta">
+            <span class="tag tabular">${fmtEuro(total)}</span>
+            <span class="tag">Hilton ${hilton} 晚</span>
+            <span class="tag">GHA ${gha} 晚</span>
+            <span class="tag">真溫泉 ${thermal} 晚</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn btn-sm ${isCur ? "btn-outline" : "btn-primary"}" data-preview-preset="${p.id}">
+            ${isCur ? "重新套用此範本" : "預覽差異並套用"}
+          </button>
+        </div>
+      </article>`;
+  }).join("");
+
+  const transportHtml = TRANSPORT_MODES.map((t) => {
+    const active = state.transport === t.id;
+    return `
+      <button type="button" class="hotel-option ${active ? "is-selected" : ""}" data-select-transport="${t.id}">
+        <span class="card-title">${active ? "● " : "○ "}${esc(t.label)}</span>
+        <span class="muted">${esc(t.summary)}</span>
+      </button>`;
+  }).join("");
+
+  const segsHtml = HOTEL_SEGMENTS.map((seg) => {
+    const curHotelId = state.hotels[seg.id];
+    const segStatus = state.bookingStatus[`hotel_${seg.id}`]?.status || "none";
+    const optsHtml = seg.options
+      .map((opt) => {
+        const selected = curHotelId === opt.id;
+        return `
+          <button type="button" class="hotel-option ${selected ? "is-selected" : ""} ${selected && segStatus === "booked" ? "is-locked" : ""}" data-select-hotel="${seg.id}|${opt.id}">
+            <div class="card-title-row" style="width:100%;">
+              <strong style="font-size:0.93rem;">${selected ? "● " : "○ "}${esc(opt.name)}</strong>
+              <span class="hotel-price">${fmtEuro(opt.totalPrice)}</span>
+            </div>
+            <span class="muted">${esc(opt.city)} · ${esc(opt.program)}</span>
+            <div class="card-meta" style="margin-top:2px;">
+              ${opt.hiltonNights ? `<span class="tag">Hilton ${opt.hiltonNights}n</span>` : ""}
+              ${opt.ghaNights ? `<span class="tag">GHA ${opt.ghaNights}n</span>` : ""}
+              ${opt.thermalNights ? `<span class="tag">真溫泉 ${opt.thermalNights}n</span>` : ""}
+              ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
+            </div>
+            <span class="muted" style="font-size:0.78rem;">${esc(opt.breakfast)}</span>
+          </button>`;
+      })
+      .join("");
+
+    return `
+      <section class="section-block">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">${esc(seg.label)}（${esc(seg.dates)}，${seg.nights} 晚）</h3>
+          </div>
+          <div class="flex-row">
+            ${renderProgressPill(`hotel_${seg.id}`)}
+            ${renderProgressSelect(`hotel_${seg.id}`, segStatus)}
+          </div>
+        </div>
+        <div class="hotel-seg-grid">${optsHtml}</div>
+      </section>`;
+  }).join("");
+
+  const deferredHtml = `
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">未選項目與取捨（${DEFERRED_ITEMS.length} 項，供未來行程參考）</h2>
+        <span class="section-desc">以下均於 2026-12-18 實查確認本趟冬休、售罄、封路或航班重疊</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>類別</th><th>地點／節目</th><th>本趟無法納入原因</th><th>下次建議季節與預訂時程</th></tr></thead>
+          <tbody>
+            ${DEFERRED_ITEMS.map(
+              (it) => `<tr><td><span class="tag">${esc(it.cat)}</span></td><td><strong>${esc(it.name)}</strong></td><td>${esc(it.reason)}</td><td>${esc(it.next)}</td></tr>`
+            ).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+
+  return `
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">一鍵範本快選（4 組）</h2>
+        <span class="section-desc">套用前顯示費用與 Hilton 晚數差異，並預設保護已標記「已訂妥」的住宿段</span>
+      </div>
+      <div class="grid-2">${presetsHtml}</div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">中段交通模式（12/28–01/02 三選一）</h2>
+        <span class="section-desc">選「12/27 未決」時日頁會並列雙分支；選「免自駕」會提示需自駕之選配</span>
+      </div>
+      <div class="grid-3">${transportHtml}</div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">五段住宿自選（13 晚，房價基準 2026-12-18）</h2>
+        <button type="button" class="btn btn-sm btn-outline" id="btnResetDefault">重設為預設值</button>
+      </div>
+      ${segsHtml}
+    </section>
+
+    ${deferredHtml}
+  `;
+}
+
+// ---------- Print Summary ----------
+function renderPrintSummary(evalResult) {
+  const hotelsRows = evalResult.hotelTotals.chosen
+    .map(({ seg, opt }) => {
+      const st = getProgressMeta(state.bookingStatus[`hotel_${seg.id}`]?.status).label;
+      return `<tr><td>${esc(seg.dates)}</td><td>${esc(opt.name)}</td><td>${opt.nights}</td><td>${fmtEuro(opt.totalPrice)}</td><td>${st}</td><td>${esc(opt.ztlNote)}</td></tr>`;
+    })
+    .join("");
+
+  const daysHtml = DAYS.map((day) => {
+    const acts = [...day.core, ...day.optional].filter((a) => state.activities[a.id]);
+    const lunch = findRestaurant(state.meals[day.id]?.lunch);
+    const dinner = findRestaurant(state.meals[day.id]?.dinner);
+    return `
+      <div class="print-day">
+        <strong>${day.date}（${day.weekday}）｜${esc(day.cityLabel)}</strong>
+        <ul style="margin:4px 0 0; padding-left:18px;">
+          ${acts.map((a) => `<li>${esc(a.time || "彈性")}｜${esc(a.title)}</li>`).join("")}
+          ${lunch ? `<li>午餐：${esc(lunch.name)}${lunch.phone ? `（${esc(lunch.phone)}）` : ""}｜${esc(lunch.address || "")}</li>` : ""}
+          ${dinner ? `<li>晚餐：${esc(dinner.name)}${dinner.phone ? `（${esc(dinner.phone)}）` : ""}｜${esc(dinner.address || "")}</li>` : ""}
+        </ul>
+      </div>`;
+  }).join("");
+
+  els.printSummary.innerHTML = `
+    <h2 style="margin-bottom:6px;">住宿定案表（預估總額 ${fmtEuro(evalResult.hotelTotals.totalPrice)}，未扣 GHA D$）</h2>
+    <table class="print-table">
+      <thead><tr><th>日期</th><th>飯店</th><th>晚數</th><th>價格</th><th>狀態</th><th>交通／ZTL</th></tr></thead>
+      <tbody>${hotelsRows}</tbody>
+    </table>
+    <h2 style="margin:12px 0 6px;">15 日逐日行程與聯絡電話</h2>
+    ${daysHtml}
+  `;
+}
+
+// ---------- Modals ----------
+function openModal(title, bodyHtml, footHtml = "") {
+  els.modalTitle.textContent = title;
+  els.modalBody.innerHTML = bodyHtml;
+  els.modalFoot.innerHTML = footHtml;
+  els.modalBackdrop.hidden = false;
+  els.btnModalClose.focus();
+}
+
+function closeModal() {
+  els.modalBackdrop.hidden = true;
+}
+
+function openPresetDiffModal(presetId) {
+  const preset = PRESETS.find((p) => p.id === presetId);
+  if (!preset) return;
+  const diff = computePresetDiff(state, preset, findHotelOption);
+  const changesHtml = diff.changes.length
+    ? `<ul>${diff.changes
+        .map(
+          (c) =>
+            `<li>${esc(c.segId.toUpperCase())}：${esc(c.curName)} → <strong>${esc(c.nextName)}</strong>（差額 ${c.delta >= 0 ? "+" : ""}${fmtEuro(c.delta)}）</li>`
+        )
+        .join("")}</ul>`
+    : `<p class="muted">無未鎖定住宿需變更。</p>`;
+
+  const protHtml = diff.protectedSegs.length
+    ? `<div class="alert-box info"><strong>已保護「已訂妥」住宿段（不會被覆蓋）：</strong><ul>${diff.protectedSegs.map((p) => `<li>${esc(p.segId.toUpperCase())}：保留 ${esc(p.curName)}（略過 ${esc(p.nextName)}）</li>`).join("")}</ul></div>`
+    : "";
+
+  const transHtml = diff.transportChanged
+    ? `<p style="margin-top:8px;"><strong>交通模式變更：</strong>${esc(state.transport)} → <strong>${esc(preset.transport)}</strong></p>`
+    : "";
+
+  openModal(
+    `套用範本預覽｜${preset.name}`,
+    `<p>${esc(preset.summary)}</p><hr class="divider"/><strong>住宿差異：</strong>${changesHtml}${protHtml}${transHtml}`,
+    `<button type="button" class="btn btn-outline" id="mCancel">取消</button>
+     <button type="button" class="btn btn-primary" id="mConfirmPreset">確認套用（可復原）</button>`
+  );
+
+  document.getElementById("mCancel").onclick = closeModal;
+  document.getElementById("mConfirmPreset").onclick = () => {
+    pushUndo(`套用範本「${preset.name}」`);
+    for (const [segId, nextHotelId] of Object.entries(preset.hotels)) {
+      if (state.bookingStatus[`hotel_${segId}`]?.status !== "booked") {
+        state.hotels[segId] = nextHotelId;
+      }
+    }
+    state.transport = preset.transport;
+    state.presetId = preset.id;
+    saveState(state);
+    closeModal();
+    renderAll();
+    showToast(`已套用「${preset.name}」`);
+  };
+}
+
+function openShareModal() {
+  const encoded = encodeSharePayload(state);
+  const url = `${window.location.origin}${window.location.pathname}#plan=${encoded}`;
+  openModal(
+    "旅伴分享連結（一次性快照）",
+    `<p class="muted" style="margin-bottom:8px;">說明：此連結僅編碼「飯店、交通、勾選景點、餐廳與聖誕杯」之選項 ID，<strong>自動排除個人筆記與訂位狀態</strong>。純靜態網頁不具備自動同步，對方開啟時會先看到差異預覽再決定是否套用。</p>
+     <div class="code-block">${esc(url)}</div>`,
+    `<button type="button" class="btn btn-outline" id="mClose">關閉</button>
+     <button type="button" class="btn btn-primary" id="mCopyUrl">複製分享連結</button>`
+  );
+  document.getElementById("mClose").onclick = closeModal;
+  document.getElementById("mCopyUrl").onclick = () => copyText(url, "已複製旅伴分享連結");
+}
+
+function openShareImportModal(decoded) {
+  let diffHotels = 0;
+  const hotelLines = HOTEL_SEGMENTS.map((seg) => {
+    const cur = findHotelOption(seg.id, state.hotels[seg.id]);
+    const inc = findHotelOption(seg.id, decoded.hotels[seg.id]);
+    if (cur?.id !== inc?.id) {
+      diffHotels += 1;
+      return `<li>${esc(seg.label)}：${esc(cur?.name)} → <strong>${esc(inc?.name)}</strong></li>`;
+    }
+    return "";
+  })
+    .filter(Boolean)
+    .join("");
+
+  openModal(
+    "偵測到旅伴分享方案（差異預覽）",
+    `<p>匯入前請確認差異；本機的「個人備註」與「訂位狀態」將完整保留不受覆蓋。</p>
+     <hr class="divider"/>
+     <p><strong>住宿變更段數：</strong>${diffHotels} 段</p>
+     ${hotelLines ? `<ul>${hotelLines}</ul>` : `<p class="muted">五段住宿與本機相同。</p>`}
+     <p style="margin-top:8px;"><strong>交通模式：</strong>${esc(decoded.transport)}</p>`,
+    `<button type="button" class="btn btn-outline" id="mIgnoreShare">保留本機資料</button>
+     <button type="button" class="btn btn-primary" id="mApplyShare">確認匯入分享選擇</button>`
+  );
+
+  document.getElementById("mIgnoreShare").onclick = () => {
+    history.replaceState(null, "", `#view=${ui.view}`);
+    closeModal();
+  };
+  document.getElementById("mApplyShare").onclick = () => {
+    pushUndo("匯入旅伴分享方案");
+    state.presetId = decoded.presetId;
+    state.hotels = decoded.hotels;
+    state.transport = decoded.transport;
+    state.activities = decoded.activities;
+    state.meals = decoded.meals;
+    state.mugs = decoded.mugs;
+    saveState(state);
+    history.replaceState(null, "", `#view=${ui.view}`);
+    closeModal();
+    renderAll();
+    showToast("已匯入旅伴方案（保留個人備註）");
+  };
+}
+
+function openInquiryEmailModal(restId, date, meal) {
+  const rest = findRestaurant(restId);
+  if (!rest) return;
+  const mail = buildInquiryEmail(rest, date, meal);
+  const mailto = `mailto:${encodeURIComponent(rest.email)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
+
+  openModal(
+    `訂位信範本｜${rest.name}`,
+    `<p class="muted" style="margin-bottom:8px;">${esc(mail.langLabel)}｜${esc(mail.note)}</p>
+     <p style="margin-bottom:6px;"><strong>收件人：</strong>${esc(rest.email)}</p>
+     <p style="margin-bottom:6px;"><strong>主旨：</strong>${esc(mail.subject)}</p>
+     <div class="code-block">${esc(mail.body)}</div>
+     <p class="muted" style="margin-top:8px;">寄出前請記得將 <code>[Ihr Name / Il vostro nome]</code> 與電話欄位替換為您的真實聯絡資訊。</p>`,
+    `<button type="button" class="btn btn-outline" id="mCopyMail">複製內文</button>
+     <a class="btn btn-primary" href="${esc(mailto)}" data-track-id="rest_${esc(rest.id)}" data-track-label="${esc(rest.name)}" data-track-action="mailto" id="mOpenMailto">開啟 Email 寄信</a>`
+  );
+  document.getElementById("mCopyMail").onclick = () => copyText(`${mail.subject}\n\n${mail.body}`, "已複製訂位信主旨與內文");
+}
+
+function openExportSummaryModal() {
+  const evalResult = evaluateTrip(state);
+  const md = buildMarkdownSummary(state, evalResult);
+  openModal(
+    "匯出／列印我的最終定案總表",
+    `<p class="muted" style="margin-bottom:8px;">可直接複製 Markdown 貼進筆記，或點「列印／存 PDF」輸出乾淨排版（自動隱藏按鈕與篩選列）。</p>
+     <div class="code-block">${esc(md)}</div>`,
+    `<button type="button" class="btn btn-outline" id="mCopyMd">複製 Markdown</button>
+     <button type="button" class="btn btn-primary" id="mPrint">列印／存 PDF</button>`
+  );
+  document.getElementById("mCopyMd").onclick = () => copyText(md, "已複製最終 Markdown 行程表");
+  document.getElementById("mPrint").onclick = () => {
+    closeModal();
+    setTimeout(() => window.print(), 120);
+  };
+}
+
+function openBackupModal() {
+  openModal(
+    "JSON 完整備份與還原",
+    `<p class="muted" style="margin-bottom:10px;">此備份包含您的所有選項、個人訂位進度與本機備註，建議跨裝置前下載保存（localStorage 僅存在目前瀏覽器）。</p>
+     <p>目前儲存鍵名：<code>eu2027_trip_planner_v1</code></p>`,
+    `<button type="button" class="btn btn-outline" id="mImportJson">匯入 JSON 檔案</button>
+     <button type="button" class="btn btn-primary" id="mDownloadJson">下載 JSON 備份</button>`
+  );
+  document.getElementById("mDownloadJson").onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `eu-2027-trip-${getEuropeToday()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("已下載 JSON 備份");
+  };
+  document.getElementById("mImportJson").onclick = () => {
+    closeModal();
+    els.jsonFileInput.click();
+  };
+}
+
+// ---------- 外連回頁即問 (visibilitychange) ----------
+function showPendingReturnPrompt() {
+  if (!ui.pendingReturn) return;
+  const { itemId, label, action } = ui.pendingReturn;
+  const actionZh = action === "mailto" ? "寄信" : action === "tel" ? "撥號" : "開啟訂位頁";
+  els.returnBanner.innerHTML = `
+    <span>剛才已為「<strong>${esc(label)}</strong>」${actionZh}，要更新進度嗎？</span>
+    <div class="undo-actions">
+      <button type="button" class="btn btn-sm btn-ok" data-ret-set="${esc(itemId)}|booked">● 已訂妥</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ret-set="${esc(itemId)}|contacted">◐ 已寄信／待覆</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnRetDismiss">未成功／略過</button>
+    </div>`;
+  els.returnBanner.hidden = false;
+}
+
+// ---------- Main Render ----------
+function renderAll() {
+  const evalResult = evaluateTrip(state);
+  renderRouteRibbon(evalResult);
+  renderKpiBar(evalResult);
+  renderNavState();
+  renderPrintSummary(evalResult);
+
+  if (ui.view === "todos") {
+    els.mainContent.innerHTML = renderTodosView(evalResult);
+  } else if (ui.view === "daily") {
+    els.mainContent.innerHTML = renderDailyView(evalResult);
+  } else if (ui.view === "restaurants") {
+    els.mainContent.innerHTML = renderRestaurantsView();
+  } else {
+    els.mainContent.innerHTML = renderPlanView();
+  }
+
+  syncViewHash();
+}
+
+// ---------- Event Binding ----------
+function bindEvents() {
+  els.btnJumpToday.addEventListener("click", () => {
+    ui.view = "daily";
+    ui.dailyTheme = "all";
+    ui.selectedDayId = findInitialDayId();
+    renderAll();
+    if (!isDuringTrip(europeToday)) {
+      showToast(`目前歐洲日期為 ${europeToday}（尚未出發），已跳至 Day 2 慕尼黑`);
+    }
+  });
+
+  els.btnShare.addEventListener("click", openShareModal);
+  els.btnBackup.addEventListener("click", openBackupModal);
+  els.btnExportSummary.addEventListener("click", openExportSummaryModal);
+
+  els.btnRibbonToggle.addEventListener("click", () => {
+    ui.ribbonOpen = !ui.ribbonOpen;
+    els.routeRibbon.parentElement.classList.toggle("is-open", ui.ribbonOpen);
+    els.btnRibbonToggle.setAttribute("aria-expanded", String(ui.ribbonOpen));
+  });
+
+  els.btnMobileZtl.addEventListener("click", () => {
+    ui.view = "daily";
+    ui.dailyTheme = "thermal";
+    renderAll();
+  });
+
+  els.btnModalClose.addEventListener("click", closeModal);
+  els.modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === els.modalBackdrop) closeModal();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !els.modalBackdrop.hidden) closeModal();
+  });
+
+  els.btnUndoAction.addEventListener("click", () => {
+    if (!ui.undoSnapshot) return;
+    Object.assign(state, migrateState(ui.undoSnapshot));
+    saveState(state);
+    ui.undoSnapshot = null;
+    els.undoBanner.hidden = true;
+    renderAll();
+    showToast("已復原上一步變更");
+  });
+  els.btnDismissUndo.addEventListener("click", () => {
+    els.undoBanner.hidden = true;
+  });
+
+  els.jsonFileInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      pushUndo("匯入 JSON 備份");
+      Object.assign(state, migrateState(parsed));
+      saveState(state);
+      renderAll();
+      showToast("已還原 JSON 備份");
+    } catch {
+      showToast("JSON 格式無法讀取，未修改現有資料");
+    } finally {
+      els.jsonFileInput.value = "";
+    }
+  });
+
+  // 全域事件委派
+  document.addEventListener("click", (e) => {
+    const viewBtn = e.target.closest("[data-view]");
+    if (viewBtn) {
+      ui.view = viewBtn.dataset.view;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const viewJump = e.target.closest("[data-view-jump]");
+    if (viewJump) {
+      ui.view = viewJump.dataset.viewJump;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const dayJump = e.target.closest("[data-jump-day]");
+    if (dayJump) {
+      ui.view = "daily";
+      ui.dailyTheme = "all";
+      ui.selectedDayId = dayJump.dataset.jumpDay;
+      if (ui.ribbonOpen) {
+        ui.ribbonOpen = false;
+        els.routeRibbon.parentElement.classList.remove("is-open");
+      }
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const themeBtn = e.target.closest("[data-daily-theme]");
+    if (themeBtn) {
+      ui.dailyTheme = themeBtn.dataset.dailyTheme;
+      renderAll();
+      return;
+    }
+
+    const filterRestBtn = e.target.closest("[data-filter-rest-date]");
+    if (filterRestBtn) {
+      ui.view = "restaurants";
+      ui.restFilter.date = filterRestBtn.dataset.filterRestDate;
+      ui.restFilter.city = filterRestBtn.dataset.filterRestCity || "all";
+      ui.restFilter.channel = "all";
+      ui.restFilter.snapshot = "all";
+      ui.restFilter.progress = "all";
+      ui.restFilter.q = "";
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const assignBtn = e.target.closest("[data-assign-meal]");
+    if (assignBtn) {
+      const [dayId, mealKey, restId] = assignBtn.dataset.assignMeal.split("|");
+      if (!state.meals[dayId]) state.meals[dayId] = { lunch: "", dinner: "" };
+      state.meals[dayId][mealKey] = restId;
+      saveState(state);
+      renderAll();
+      showToast("已更換該時段餐廳");
+      return;
+    }
+
+    const hotelBtn = e.target.closest("[data-select-hotel]");
+    if (hotelBtn) {
+      const [segId, optId] = hotelBtn.dataset.selectHotel.split("|");
+      state.hotels[segId] = optId;
+      state.presetId = "custom";
+      saveState(state);
+      renderAll();
+      return;
+    }
+
+    const transBtn = e.target.closest("[data-select-transport]");
+    if (transBtn) {
+      state.transport = transBtn.dataset.selectTransport;
+      state.presetId = "custom";
+      saveState(state);
+      renderAll();
+      return;
+    }
+
+    const presetBtn = e.target.closest("[data-preview-preset]");
+    if (presetBtn) {
+      openPresetDiffModal(presetBtn.dataset.previewPreset);
+      return;
+    }
+
+    const emailBtn = e.target.closest("[data-open-email]");
+    if (emailBtn) {
+      const [rid, date, meal] = emailBtn.dataset.openEmail.split("|");
+      openInquiryEmailModal(rid, date, meal);
+      return;
+    }
+
+    if (e.target.id === "btnResetDefault") {
+      pushUndo("重設為預設共識版");
+      Object.assign(state, createDefaultState());
+      saveState(state);
+      renderAll();
+      showToast("已重設為預設共識 5 館版");
+      return;
+    }
+
+    const retBtn = e.target.closest("[data-ret-set]");
+    if (retBtn) {
+      const [itemId, st] = retBtn.dataset.retSet.split("|");
+      ui.pendingReturn = null;
+      els.returnBanner.hidden = true;
+      setBookingStatus(itemId, st);
+      showToast(`已更新為「${getProgressMeta(st).label}」`);
+      return;
+    }
+
+    if (e.target.id === "btnRetDismiss") {
+      ui.pendingReturn = null;
+      els.returnBanner.hidden = true;
+      return;
+    }
+
+    const trackLink = e.target.closest("[data-track-id]");
+    if (trackLink) {
+      ui.pendingReturn = {
+        itemId: trackLink.dataset.trackId,
+        label: trackLink.dataset.trackLabel,
+        action: trackLink.dataset.trackAction || "link",
+      };
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.matches("[data-prog-id]")) {
+      setBookingStatus(t.dataset.progId, t.value);
+      return;
+    }
+    if (t.matches("[data-act-id]")) {
+      state.activities[t.dataset.actId] = t.checked;
+      saveState(state);
+      renderAll();
+      return;
+    }
+    if (t.matches("[data-mug-id]")) {
+      state.mugs[t.dataset.mugId] = t.checked;
+      saveState(state);
+      renderAll();
+      return;
+    }
+    if (t.matches("[data-meal-slot]")) {
+      const [dayId, mealKey] = t.dataset.mealSlot.split("|");
+      if (!state.meals[dayId]) state.meals[dayId] = { lunch: "", dinner: "" };
+      state.meals[dayId][mealKey] = t.value;
+      saveState(state);
+      renderAll();
+      return;
+    }
+    if (t.id === "todoFilterSel") {
+      ui.todoFilter = t.value;
+      renderAll();
+      return;
+    }
+    if (t.id === "todoGroupSel") {
+      ui.todoGroup = t.value;
+      renderAll();
+      return;
+    }
+    if (t.id === "rfCity") { ui.restFilter.city = t.value; renderAll(); return; }
+    if (t.id === "rfDate") { ui.restFilter.date = t.value; renderAll(); return; }
+    if (t.id === "rfChannel") { ui.restFilter.channel = t.value; renderAll(); return; }
+    if (t.id === "rfSnap") { ui.restFilter.snapshot = t.value; renderAll(); return; }
+    if (t.id === "rfProg") { ui.restFilter.progress = t.value; renderAll(); return; }
+  });
+
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "rfQ") {
+      const pos = t.selectionStart;
+      ui.restFilter.q = t.value;
+      renderAll();
+      const nf = document.getElementById("rfQ");
+      if (nf) { nf.focus(); nf.setSelectionRange(pos, pos); }
+      return;
+    }
+    if (t.matches("[data-note-day]")) {
+      state.notes[t.dataset.noteDay] = t.value;
+      saveState(state);
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && ui.pendingReturn) {
+      showPendingReturnPrompt();
+    }
+  });
+}
+
+function init() {
+  els.routeRibbon = document.getElementById("routeRibbon");
+  els.ribbonMobileLabel = document.getElementById("ribbonMobileLabel");
+  els.btnRibbonToggle = document.getElementById("btnRibbonToggle");
+  els.transportBadgeText = document.getElementById("transportBadgeText");
+  els.kpiBar = document.getElementById("kpiBar");
+  els.navCountTodos = document.getElementById("navCountTodos");
+  els.navCountRestaurants = document.getElementById("navCountRestaurants");
+  els.navCountConflicts = document.getElementById("navCountConflicts");
+  els.mainContent = document.getElementById("mainContent");
+  els.printSummary = document.getElementById("printSummary");
+  els.returnBanner = document.getElementById("returnBanner");
+  els.undoBanner = document.getElementById("undoBanner");
+  els.undoText = document.getElementById("undoText");
+  els.btnUndoAction = document.getElementById("btnUndoAction");
+  els.btnDismissUndo = document.getElementById("btnDismissUndo");
+  els.btnJumpToday = document.getElementById("btnJumpToday");
+  els.btnShare = document.getElementById("btnShare");
+  els.btnBackup = document.getElementById("btnBackup");
+  els.btnExportSummary = document.getElementById("btnExportSummary");
+  els.btnMobileZtl = document.getElementById("btnMobileZtl");
+  els.modalBackdrop = document.getElementById("modalBackdrop");
+  els.modalTitle = document.getElementById("modalTitle");
+  els.modalBody = document.getElementById("modalBody");
+  els.modalFoot = document.getElementById("modalFoot");
+  els.btnModalClose = document.getElementById("btnModalClose");
+  els.toast = document.getElementById("toast");
+  els.jsonFileInput = document.getElementById("jsonFileInput");
+
+  applyHashFiltersOnBoot();
+  bindEvents();
+  renderAll();
+}
+
+init();

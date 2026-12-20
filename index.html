@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>德奧北義冬季行程規劃器 · 2026/12/23–2027/01/06</title>
+  <meta name="description" content="2026/12/23–2027/01/06 德奧北義 13 晚住宿・15 個日曆日互動式自選規劃器，整合飯店會籍、交通切換、12/20 餐廳實測空位、地下古蹟、莫蘭迪四館與聖誕杯清單。" />
+  <meta name="theme-color" content="#EFEBE4" />
+  <link rel="stylesheet" href="./styles.css?v=20261220" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="header-top">
+        <div class="brand">
+          <p class="eyebrow">
+            <span class="latin">München · Innsbruck · Bolzano · Sirmione · Milano</span>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <span>13 晚住宿｜15 個日曆日</span>
+          </p>
+          <h1 class="site-title">德奧北義冬季行程規劃器</h1>
+          <p class="meta-line" id="snapshotMeta">
+            飯店查核基準：2026-12-18｜餐廳即時空位實測：2026-12-20（2 位成人）｜本頁為純靜態工具，資料僅存於本機瀏覽器
+          </p>
+        </div>
+
+        <div class="header-actions no-print">
+          <button type="button" class="btn btn-outline" id="btnJumpToday">跳至歐洲今日</button>
+          <button type="button" class="btn btn-outline" id="btnShare">旅伴分享連結</button>
+          <button type="button" class="btn btn-outline" id="btnBackup">JSON 備份／還原</button>
+          <button type="button" class="btn btn-primary" id="btnExportSummary">匯出／列印總表</button>
+        </div>
+      </div>
+
+      <!-- 15 格常駐路線走廊條 (Route Ribbon) -->
+      <section class="ribbon-wrap" aria-label="15 日路線走廊總覽">
+        <button type="button" class="ribbon-mobile-toggle" id="btnRibbonToggle" aria-expanded="false" aria-controls="routeRibbon">
+          <span id="ribbonMobileLabel">15 日路線走廊（點擊展開）</span>
+          <span class="ribbon-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="route-ribbon" id="routeRibbon"></div>
+        <div class="ribbon-legend" id="ribbonLegend">
+          <span><span class="mk-demo">■</span> 住宿（實心＝已訂）</span>
+          <span><span class="mk-demo">●</span> 晚餐（實心＝已訂）</span>
+          <span><span class="mk-demo">◆</span> 選配／主題</span>
+          <span><span class="track-demo solid"></span> 自駕</span>
+          <span><span class="track-demo dashed"></span> 免自駕</span>
+          <span><span class="track-demo double"></span> 12/27 未決雙線</span>
+          <span class="legend-right" id="transportBadgeText"></span>
+        </div>
+      </section>
+
+      <!-- 分類計數列（中性客觀計數，無倒數計時與焦慮百分比） -->
+      <div class="kpi-bar" id="kpiBar" aria-live="polite"></div>
+
+      <!-- 桌機頂部 3 視圖 + 1 索引導覽 -->
+      <nav class="primary-nav no-print" id="primaryNav" aria-label="主要視圖">
+        <button type="button" class="nav-btn" data-view="todos">
+          <span class="nav-label">待辦與訂位</span>
+          <span class="nav-count" id="navCountTodos">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="daily">
+          <span class="nav-label">每日行程</span>
+          <span class="nav-count">15 天</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="restaurants">
+          <span class="nav-label">餐廳索引</span>
+          <span class="nav-count" id="navCountRestaurants">27</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="plan">
+          <span class="nav-label">行程方案</span>
+          <span class="nav-count" id="navCountConflicts">0 提醒</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 外連回頁即問通知列 (visibilitychange) -->
+    <div class="return-banner no-print" id="returnBanner" hidden role="status" aria-live="polite"></div>
+
+    <!-- 復原通知列 -->
+    <div class="undo-banner no-print" id="undoBanner" hidden role="status">
+      <span id="undoText"></span>
+      <div class="undo-actions">
+        <button type="button" class="btn btn-sm btn-outline" id="btnUndoAction">復原</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btnDismissUndo">關閉</button>
+      </div>
+    </div>
+
+    <main class="main-content" id="mainContent" tabindex="-1"></main>
+
+    <!-- 供 @media print 專用之 15 天完整列印視圖（平時螢幕隱藏） -->
+    <section class="print-only" id="printSummary" aria-hidden="true"></section>
+  </div>
+
+  <!-- 手機固定底部 44px 導覽列 -->
+  <nav class="mobile-bottom-nav no-print" id="mobileBottomNav" aria-label="手機底部導覽">
+    <button type="button" class="mnav-btn" data-view="todos">
+      <span class="mnav-sym" aria-hidden="true">☑</span>
+      <span>待辦</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="daily">
+      <span class="mnav-sym" aria-hidden="true">▤</span>
+      <span>每日</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="restaurants">
+      <span class="mnav-sym" aria-hidden="true">◎</span>
+      <span>餐廳</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="plan">
+      <span class="mnav-sym" aria-hidden="true">⊞</span>
+      <span>方案</span>
+    </button>
+    <button type="button" class="mnav-btn mnav-ztl" id="btnMobileZtl" hidden>
+      <span class="mnav-sym" aria-hidden="true">P</span>
+      <span>車庫</span>
+    </button>
+  </nav>
+
+  <!-- 通用 Modal -->
+  <div class="modal-backdrop no-print" id="modalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <button type="button" class="btn-icon" id="btnModalClose" aria-label="關閉視窗">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast no-print" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <!-- 隱藏檔案匯入框 -->
+  <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
+
+  <script type="module" src="./app.js?v=20261220"></script>
+</body>
+</html>
