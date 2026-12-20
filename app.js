@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261220c";
+} from "./data.js?v=20261220d";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261220c";
+} from "./rules.js?v=20261220d";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,7 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261220c";
+} from "./store.js?v=20261220d";
 
 const state = loadState();
 const europeToday = getEuropeToday();

@@ -1316,6 +1316,7 @@ export const RESTAURANTS = [
 export const MUGS = [
   { id: "mug_muc_main", city: "慕尼黑", cityId: "muc", date: "2026-12-24", name: "瑪麗亞廣場主杯", note: "12/24 14:00 收攤前購入；手提防碎" },
   { id: "mug_muc_isartor", city: "慕尼黑", cityId: "muc", date: "2026-12-25", name: "Isartor 火鉗酒／靴子杯", note: "12/24–25 皆可購入（12/25 開 11:00–22:00）" },
+  { id: "mug_muc_airport", city: "慕尼黑", cityId: "muc", date: "2026-12-25", name: "MUC 機場冬季市集杯（MAC-Forum）", note: "2026/11/13–12/27 開放；12/24 僅開 11:00–16:00（07:05 抵時未開），12/25 11:00–21:00 搭 S8 直達購入" },
   { id: "mug_ibk_matte", city: "因斯布魯克", cityId: "ibk", date: "2026-12-26", name: "因斯布魯克霧面官方杯", note: "Maria-Theresien / 黃金屋頂市集" },
   { id: "mug_ibk_2026", city: "因斯布魯克", cityId: "ibk", date: "2026-12-26", name: "2026 限量金屬釉紅／銀杯", note: "本質仍為金屬釉陶瓷杯，回程務必手提登機" },
   { id: "mug_renon", city: "雷農高原", cityId: "bzo", date: "2026-12-28", name: "Trenatale 小火車市集杯", note: "12/28 為最後營業日（10:00–18:00）" },
@@ -1378,7 +1379,7 @@ export const DAYS = [
     id: "d02", date: "2026-12-24", weekday: "四", dayNum: 2, cityId: "muc", cityLabel: "慕尼黑（平安夜）",
     hotelSegId: "seg1", daylight: "08:04–16:23",
     core: [
-      { id: "act_1224_arrive", title: "07:05 抵 MUC → S8 直達飯店寄行李", time: "07:05", category: "交通", era: "", price: "", desc: "S8 機場快鐵直達 Rosenheimer Platz 站免轉車，出站即抵飯店寄放行李。", bookingRule: "Rosenheimer Platz 站下車即達", requiresCar: false },
+      { id: "act_1224_arrive", title: "07:05 抵 MUC → S8 直達飯店寄行李", time: "07:05", category: "交通", era: "", price: "", desc: "S8 機場快鐵直達 Rosenheimer Platz 站免轉車，出站即抵飯店寄放行李。", bookingRule: "Rosenheimer Platz 站下車即達；MUC 機場市集 12/24 11:00–16:00 才開攤，07:05 抵時尚未開放，建議改 12/25（11:00–21:00）搭 S8 收機場杯", requiresCar: false },
       { id: "act_1224_mkt", title: "瑪麗亞廣場聖誕市集（14:00 收攤）", time: "10:00–13:30", category: "市集", era: "", price: "免費", desc: "慕尼黑老城中心聖誕市集，以新市政廳哥德式鐘樓為背景，收集主杯並品嚐熱紅酒。", bookingRule: "平安夜 14:00 結束營業，務必上午完成", requiresCar: false },
       { id: "act_1224_rest", title: "午後回房補眠調時差", time: "15:00–18:30", category: "留白", era: "", price: "", desc: "德國平安夜午後商店多數歇業，安排回房補眠調時差以銜接晚間餐敘。", bookingRule: "德國零售商店午後全關", requiresCar: false },
     ],
@@ -1401,11 +1402,12 @@ export const DAYS = [
       { id: "act_1225_isartor", title: "Isartor 巨型銅鍋火鉗酒市集", time: "14:00–16:30", category: "市集", era: "", price: "免費", desc: "聖誕節當天照常營業之伊薩門火鉗酒聚點，可收集火鉗酒專屬杯或靴子杯。", bookingRule: "12/25 營業 11:00/12:00–22:00", requiresCar: false },
     ],
     optional: [
+      { id: "act_1225_muc_airport", title: "慕尼黑機場 MUC 冬季市集（MAC-Forum 收機場杯）", time: "11:00–21:00", category: "市集", era: "", price: "免費", desc: "位於第一、二航廈間 MAC-Forum 有頂廣場之冬季市集，12/25 全天照常營業，熱紅酒附機場獨立押金陶杯。", bookingRule: "2026/11/13–12/27 開放；12/24 11:00–16:00（BR71 07:05 抵時未開），12/25 全天 11:00–21:00；從 Hilton 搭 S8 直達約 35–40 分", requiresCar: false },
       { id: "act_1225_mass", title: "St. Michael 聖誕大彌撒：海頓《聖尼古拉彌撒》", time: "10:00", category: "音樂", era: "16 世紀穹頂", price: "免費", desc: "聖誕節莊嚴大彌撒現場演出海頓《聖尼古拉彌撒》，散場後步行可銜接國王廣場雕塑館。", bookingRule: "11:15 剛好銜接 Glyptothek", requiresCar: false },
       { id: "act_1225_erding", title: "S2 往 Therme Erding 真硫磺溫泉", time: "午後", category: "溫泉", era: "", price: "€62–€72", desc: "慕尼黑近郊大型天然地熱硫磺溫泉水療園區，由市區搭 S2 郊區鐵路即可抵達。", bookingRule: "庫存頁曾回 403，請本人瀏覽器確認", requiresCar: false },
       { id: "act_1225_concert", title: "慕尼黑王宮音樂會（16:00 或 19:00）", time: "16:00 / 19:00", category: "音樂", era: "巴伐利亞王宮", price: "€49.70–€65.40", desc: "巴伐利亞王宮歷史廳堂（Allerheiligen-Hofkirche 或 Hofkapelle）舉辦之聖誕特別音樂會。", bookingRule: "若已鎖定米蘭斯卡拉歌劇可免排", requiresCar: false },
     ],
-    mugIds: ["mug_muc_isartor"],
+    mugIds: ["mug_muc_isartor", "mug_muc_airport"],
     lunchOptions: ["schwarzreiter_bar"],
     dinnerOptions: ["schwarzreiter_bar", "brenner", "pfistermuehle", "schwarzreiter_rest", "spatenhaus", "klosterwirt"],
     defaultLunchId: "schwarzreiter_bar",
