@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261220b";
+} from "./data.js?v=20261220c";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261220b";
+} from "./rules.js?v=20261220c";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,7 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261220b";
+} from "./store.js?v=20261220c";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -188,6 +188,7 @@ function snapshotLabelPrefix(snap) {
 function channelLabel(ch) {
   const map = {
     online: "線上系統",
+    online_full: "線上已滿（改電話／現場）",
     manual: "無線上系統（僅電話／Email）",
     walkin: "現場入座",
     captcha: "線上（需 ALTCHA）",
@@ -529,6 +530,7 @@ function renderDailyView(evalResult) {
             <span class="check-time">${esc(act.time || "彈性")}</span>
             <span class="check-title">${esc(act.title)}</span>
           </label>
+          ${act.desc ? `<p class="act-desc">${esc(act.desc)}</p>` : ""}
           <div class="card-meta">
             <span class="tag">${isCore ? "核心" : "選配"}</span>
             <span class="tag">${esc(act.category)}</span>
@@ -971,6 +973,7 @@ function renderRestaurantsView() {
           <select id="rfChannel">
             <option value="all" ${f.channel === "all" ? "selected" : ""}>全部管道</option>
             <option value="online" ${f.channel === "online" ? "selected" : ""}>線上系統</option>
+            <option value="online_full" ${f.channel === "online_full" ? "selected" : ""}>線上已滿（改電話／現場）</option>
             <option value="manual" ${f.channel === "manual" ? "selected" : ""}>無線上系統（僅電話／Email）</option>
             <option value="walkin" ${f.channel === "walkin" ? "selected" : ""}>現場入座</option>
             <option value="captcha" ${f.channel === "captcha" ? "selected" : ""}>需手動 ALTCHA</option>

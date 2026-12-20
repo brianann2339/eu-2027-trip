@@ -846,6 +846,13 @@ details.card-details ul {
   margin-right: 6px;
 }
 
+.act-desc {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
 /* Alert boxes */
 .alert-box {
   padding: 10px 12px;
