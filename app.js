@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261220f";
+} from "./data.js?v=20261221a";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261220f";
+} from "./rules.js?v=20261221a";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,7 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261220f";
+} from "./store.js?v=20261221a";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -197,6 +197,28 @@ function channelLabel(ch) {
   return map[ch] || ch;
 }
 
+function renderWaterBadge(waterType) {
+  if (!waterType) return "";
+  const map = {
+    geothermal: { cls: "ok", label: "真天然地熱溫泉" },
+    cold_mineral_heated: { cls: "wait", label: "高山冷礦泉加熱" },
+    mixed_geothermal: { cls: "wait", label: "後1n真地熱溫泉／前2n加熱泳池" },
+    heated_pool: { cls: "stop", label: "一般加熱泳池（非溫泉）" },
+  };
+  const m = map[waterType];
+  return m ? `<span class="badge-snap ${m.cls}">${m.label}</span>` : "";
+}
+
+function waterShortText(waterType) {
+  const map = {
+    geothermal: "真天然地熱溫泉",
+    cold_mineral_heated: "高山冷礦泉加熱",
+    mixed_geothermal: "後1n真地熱／前2n加熱池",
+    heated_pool: "一般加熱泳池（非溫泉）",
+  };
+  return map[waterType] || "";
+}
+
 function renderProgressSelect(itemId, currentStatus, extraAttrs = "") {
   const options = Object.entries(PROGRESS_META)
     .map(
@@ -302,7 +324,7 @@ function renderKpiBar(evalResult) {
       <span class="kpi-sub">FHR 選項：${hotelTotals.fhrCount} 段</span>
     </div>
     <div class="kpi-chip">
-      <span class="kpi-label">第三方 / 真天然溫泉</span>
+      <span class="kpi-label">第三方 / 真天然地熱溫泉</span>
       <span class="kpi-val">${hotelTotals.thirdPartyNights} 晚 / ${hotelTotals.thermalNights} 晚</span>
       <span class="kpi-sub">合計 ${hotelTotals.hiltonNights + hotelTotals.marriottNights + hotelTotals.ghaNights + (hotelTotals.radissonNights || 0) + hotelTotals.thirdPartyNights} 晚${hotelTotals.radissonNights ? `（含 Radisson ${hotelTotals.radissonNights} 晚）` : ""}</span>
     </div>
@@ -536,6 +558,7 @@ function renderDailyView(evalResult) {
             <span class="tag">${esc(act.category)}</span>
             ${act.era ? `<span class="tag">${esc(act.era)}</span>` : ""}
             ${act.price ? `<span class="tag tabular">${esc(act.price)}</span>` : ""}
+            ${renderWaterBadge(act.waterType)}
             ${carWarn}
           </div>
           ${branchHtml}
@@ -710,11 +733,11 @@ function renderDailyView(evalResult) {
               const segProgId = `hotel_${seg.id}`;
               const segStatus = state.bookingStatus[segProgId]?.status || "none";
               const segChannel = state.hotelChannels?.[seg.id] === "third_party" ? "third_party" : "default";
-              const availCls = (av) => (/剩|需重查|需確認|限連住|僅積分/.test(av || "") ? "wait" : "ok");
+              const availCls = (av) => (/售罄/.test(av || "") ? "stop" : /剩|需重查|需確認|限連住|僅積分/.test(av || "") ? "wait" : "ok");
               const selOptsHtml = seg.options
                 .map(
                   (o) =>
-                    `<option value="${esc(o.id)}" ${o.id === opt.id ? "selected" : ""}>[${fmtEuro(o.pricePerNight)}/晚｜${esc(o.program)}｜${esc(o.availability || "12/18 有房")}] ${esc(o.name)}</option>`
+                    `<option value="${esc(o.id)}" ${o.id === opt.id ? "selected" : ""}>[${fmtEuro(o.pricePerNight)}/晚｜${esc(o.program)}${o.waterType ? `｜${waterShortText(o.waterType)}` : ""}｜${esc(o.availability || "12/18 有房")}] ${esc(o.name)}</option>`
                 )
                 .join("");
               const listHtml = seg.options
@@ -730,7 +753,7 @@ function renderDailyView(evalResult) {
                         <span class="tag">${esc(o.program)}</span>
                         <span class="tag tabular">共 ${fmtEuro(o.totalPrice)}</span>
                         <span class="badge-snap ${availCls(o.availability)}">${esc(o.availability || "12/18 實測有房")}</span>
-                        ${o.thermalNights ? `<span class="tag">真溫泉</span>` : ""}
+                        ${renderWaterBadge(o.waterType)}
                         ${o.fhr ? `<span class="tag">FHR</span>` : ""}
                       </div>
                       <span class="muted" style="font-size:0.77rem;">${esc(o.city)} · ${esc(o.breakfast)}</span>
@@ -756,7 +779,7 @@ function renderDailyView(evalResult) {
                     ${opt.ghaNights ? `<span class="tag">GHA ${opt.ghaNights}n</span>` : ""}
                     ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
                     ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
-                    ${opt.thermalNights ? `<span class="tag">真溫泉</span>` : ""}
+                    ${renderWaterBadge(opt.waterType)}
                     ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
                     ${renderProgressPill(segProgId)}
                   </div>
@@ -1107,7 +1130,7 @@ function renderPlanView() {
             <span class="tag">萬豪 ${marriott} 晚</span>
             <span class="tag">GHA ${gha} 晚</span>
             <span class="tag">第三方 ${thirdParty} 晚</span>
-            <span class="tag">真溫泉 ${thermal} 晚</span>
+            <span class="tag">真地熱溫泉 ${thermal} 晚</span>
           </div>
         </div>
         <div class="card-actions">
@@ -1147,9 +1170,9 @@ function renderPlanView() {
               ${opt.ghaNights ? `<span class="tag">GHA ${opt.ghaNights}n</span>` : ""}
               ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
               ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
-              ${opt.thermalNights ? `<span class="tag">真溫泉 ${opt.thermalNights}n</span>` : ""}
+              ${renderWaterBadge(opt.waterType)}
               ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
-              ${opt.availability ? `<span class="badge-snap ${/剩|需重查|需確認|限連住|僅積分/.test(opt.availability) ? "wait" : "ok"}">${esc(opt.availability)}</span>` : ""}
+              ${opt.availability ? `<span class="badge-snap ${/售罄/.test(opt.availability) ? "stop" : /剩|需重查|需確認|限連住|僅積分/.test(opt.availability) ? "wait" : "ok"}">${esc(opt.availability)}</span>` : ""}
             </div>
             <span class="muted" style="font-size:0.78rem;">${esc(opt.breakfast)}</span>
           </button>`;

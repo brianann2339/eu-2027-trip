@@ -1,5 +1,5 @@
 // 版本化狀態持久化、安全套用範本、復原與 URL fragment Base64URL 分享（排除個人備註）
-import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261220f";
+import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261221a";
 
 export const STORAGE_KEY = "eu2027_trip_planner_v1";
 export const SCHEMA_VERSION = 1;
