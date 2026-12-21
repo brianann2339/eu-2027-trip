@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261221a";
+} from "./data.js?v=20261222a";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261221a";
+} from "./rules.js?v=20261222a";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,7 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261221a";
+} from "./store.js?v=20261222a";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -321,7 +321,7 @@ function renderKpiBar(evalResult) {
     <div class="kpi-chip">
       <span class="kpi-label">Hilton / 萬豪 / GHA</span>
       <span class="kpi-val">${hotelTotals.hiltonNights} / ${hotelTotals.marriottNights} / ${hotelTotals.ghaNights} 晚</span>
-      <span class="kpi-sub">FHR 選項：${hotelTotals.fhrCount} 段</span>
+      <span class="kpi-sub">Amex FHR ${hotelTotals.fhrCount} 段 · THC ${hotelTotals.thcCount || 0} 段</span>
     </div>
     <div class="kpi-chip">
       <span class="kpi-label">第三方 / 真天然地熱溫泉</span>
@@ -737,7 +737,7 @@ function renderDailyView(evalResult) {
               const selOptsHtml = seg.options
                 .map(
                   (o) =>
-                    `<option value="${esc(o.id)}" ${o.id === opt.id ? "selected" : ""}>[${fmtEuro(o.pricePerNight)}/晚｜${esc(o.program)}${o.waterType ? `｜${waterShortText(o.waterType)}` : ""}｜${esc(o.availability || "12/18 有房")}] ${esc(o.name)}</option>`
+                    `<option value="${esc(o.id)}" ${o.id === opt.id ? "selected" : ""}>[${fmtEuro(o.pricePerNight)}/晚｜${esc(o.program)}${o.fhr ? "｜FHR" : o.thc ? "｜THC" : ""}${o.waterType ? `｜${waterShortText(o.waterType)}` : ""}｜${esc(o.availability || "12/22 有房")}] ${esc(o.name)}</option>`
                 )
                 .join("");
               const listHtml = seg.options
@@ -754,7 +754,7 @@ function renderDailyView(evalResult) {
                         <span class="tag tabular">共 ${fmtEuro(o.totalPrice)}</span>
                         <span class="badge-snap ${availCls(o.availability)}">${esc(o.availability || "12/18 實測有房")}</span>
                         ${renderWaterBadge(o.waterType)}
-                        ${o.fhr ? `<span class="tag">FHR</span>` : ""}
+                        ${o.fhr ? `<span class="tag">Amex FHR</span>` : ""}${o.thc ? `<span class="tag">Amex THC</span>` : ""}
                       </div>
                       <span class="muted" style="font-size:0.77rem;">${esc(o.city)} · ${esc(o.breakfast)}</span>
                     </button>`;
@@ -767,7 +767,7 @@ function renderDailyView(evalResult) {
                     <strong>今晚住宿（${esc(seg.dates)}，${seg.nights} 晚）</strong>
                     <button type="button" class="btn btn-sm btn-ghost" data-view-jump="plan">方案頁全覽 →</button>
                   </div>
-                  <p class="muted" style="margin-bottom:6px;">本晚區段共 <strong>${seg.options.length}</strong> 間 12/18 實測有空位飯店，可直接切換：</p>
+                  <p class="muted" style="margin-bottom:6px;">本晚區段共 <strong>${seg.options.length}</strong> 間收錄飯店（含 12/22 最新 FHR／THC 與空房查核），可直接切換：</p>
                   <select class="meal-select" data-daily-hotel-select="${seg.id}" aria-label="${day.date} 今晚住宿選擇">
                     ${selOptsHtml}
                   </select>
@@ -780,7 +780,7 @@ function renderDailyView(evalResult) {
                     ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
                     ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
                     ${renderWaterBadge(opt.waterType)}
-                    ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
+                    ${opt.fhr ? `<span class="tag">Amex FHR</span>` : ""}${opt.thc ? `<span class="tag">Amex THC</span>` : ""}
                     ${renderProgressPill(segProgId)}
                   </div>
                   <p class="muted" style="margin-top:6px;">${esc(opt.priceNote)}</p>
@@ -799,7 +799,7 @@ function renderDailyView(evalResult) {
                     <p><strong>備註：</strong>${esc(opt.bookingNote)}</p>
                   </details>
                   <details class="card-details">
-                    <summary>展開本段全部 ${seg.options.length} 間有空位飯店（點擊切換）</summary>
+                    <summary>展開本段全部 ${seg.options.length} 間收錄飯店（點擊切換）</summary>
                     <div class="daily-hotel-list">${listHtml}</div>
                     ${seg.soldOutNote ? `<p class="muted" style="margin-top:8px; font-size:0.78rem;">${esc(seg.soldOutNote)}</p>` : ""}
                   </details>
@@ -1108,6 +1108,8 @@ function renderPlanView() {
     let thermal = 0;
     let gha = 0;
     let thirdParty = 0;
+    let fhr = 0;
+    let thc = 0;
     for (const [segId, hid] of Object.entries(p.hotels)) {
       const opt = findHotelOption(segId, hid);
       if (opt) {
@@ -1117,6 +1119,8 @@ function renderPlanView() {
         thermal += opt.thermalNights;
         gha += opt.ghaNights;
         thirdParty += opt.thirdPartyNights || 0;
+        if (opt.fhr) fhr += 1;
+        if (opt.thc) thc += 1;
       }
     }
     return `
@@ -1131,6 +1135,8 @@ function renderPlanView() {
             <span class="tag">GHA ${gha} 晚</span>
             <span class="tag">第三方 ${thirdParty} 晚</span>
             <span class="tag">真地熱溫泉 ${thermal} 晚</span>
+            ${fhr > 0 ? `<span class="tag">Amex FHR</span>` : ""}
+            ${thc > 0 ? `<span class="tag">Amex THC</span>` : ""}
           </div>
         </div>
         <div class="card-actions">
@@ -1171,7 +1177,7 @@ function renderPlanView() {
               ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
               ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
               ${renderWaterBadge(opt.waterType)}
-              ${opt.fhr ? `<span class="tag">FHR</span>` : ""}
+              ${opt.fhr ? `<span class="tag">Amex FHR</span>` : ""}${opt.thc ? `<span class="tag">Amex THC</span>` : ""}
               ${opt.availability ? `<span class="badge-snap ${/售罄/.test(opt.availability) ? "stop" : /剩|需重查|需確認|限連住|僅積分/.test(opt.availability) ? "wait" : "ok"}">${esc(opt.availability)}</span>` : ""}
             </div>
             <span class="muted" style="font-size:0.78rem;">${esc(opt.breakfast)}</span>
@@ -1183,7 +1189,7 @@ function renderPlanView() {
       <section class="section-block">
         <div class="section-head">
           <div>
-            <h3 class="section-title">${esc(seg.label)}（${esc(seg.dates)}，${seg.nights} 晚｜${seg.options.length} 間有空位）</h3>
+            <h3 class="section-title">${esc(seg.label)}（${esc(seg.dates)}，${seg.nights} 晚｜${seg.options.length} 間選項）</h3>
             ${seg.soldOutNote ? `<p class="muted" style="font-size:0.78rem; margin-top:2px;">${esc(seg.soldOutNote)}</p>` : ""}
           </div>
           <div class="flex-row">
@@ -1203,7 +1209,7 @@ function renderPlanView() {
     <section class="section-block">
       <div class="section-head">
         <h2 class="section-title">未選項目與取捨（${DEFERRED_ITEMS.length} 項，供未來行程參考）</h2>
-        <span class="section-desc">以下均於 2026-12-18 實查確認本趟冬休、售罄、封路或航班重疊</span>
+        <span class="section-desc">以下均於 2026-12-18 至 2026-12-22 實查確認本趟冬休、售罄、封路或航班重疊</span>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -1221,7 +1227,7 @@ function renderPlanView() {
   return `
     <section class="section-block">
       <div class="section-head">
-        <h2 class="section-title">一鍵範本快選（4 組）</h2>
+        <h2 class="section-title">一鍵範本快選（${PRESETS.length} 組）</h2>
         <span class="section-desc">套用前顯示費用與 Hilton 晚數差異，並預設保護已標記「已訂妥」的住宿段</span>
       </div>
       <div class="grid-2">${presetsHtml}</div>
@@ -1237,7 +1243,7 @@ function renderPlanView() {
 
     <section class="section-block">
       <div class="section-head">
-        <h2 class="section-title">五段住宿自選（13 晚，房價基準 2026-12-18）</h2>
+        <h2 class="section-title">五段住宿自選（13 晚，查核基準 ${DATA_META.hotelCheckDate}）</h2>
         <button type="button" class="btn btn-sm btn-outline" id="btnResetDefault">重設為預設值</button>
       </div>
       ${segsHtml}

@@ -1,5 +1,5 @@
 // 純函式規則與衝突檢查引擎（無 DOM 依賴，便於 Node 單元測試）
-import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261221a";
+import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261222a";
 
 export function getEuropeToday(now = new Date()) {
   const fmt = new Intl.DateTimeFormat("en-CA", {
@@ -126,6 +126,7 @@ export function getHotelTotals(selectedHotels, hotelChannels = {}) {
   let thirdPartyNights = 0;
   let thermalNights = 0;
   let fhrCount = 0;
+  let thcCount = 0;
   const chosen = [];
 
   for (const seg of HOTEL_SEGMENTS) {
@@ -146,6 +147,7 @@ export function getHotelTotals(selectedHotels, hotelChannels = {}) {
     }
     thermalNights += opt.thermalNights || 0;
     if (opt.fhr) fhrCount += 1;
+    if (opt.thc) thcCount += 1;
   }
 
   // 換宿次數：基礎 5 段 = 4 次，若該選項本身含拆宿（如 name 含「＋」）則額外 +1
@@ -154,7 +156,7 @@ export function getHotelTotals(selectedHotels, hotelChannels = {}) {
     if (opt.name.includes("＋")) switches += 1;
   }
 
-  return { totalPrice, hiltonNights, marriottNights, ghaNights, radissonNights, thirdPartyNights, thermalNights, fhrCount, switches, chosen };
+  return { totalPrice, hiltonNights, marriottNights, ghaNights, radissonNights, thirdPartyNights, thermalNights, fhrCount, thcCount, switches, chosen };
 }
 
 export function evaluateTrip(state) {
@@ -292,7 +294,11 @@ export function buildMarkdownSummary(state, evalResult) {
   const lines = [];
   lines.push("# 2026/12/23–2027/01/06 德奧北義冬季行程定案表");
   lines.push(`- 飯店基準：${DATA_META.hotelCheckDate}｜餐廳實測基準：${DATA_META.restaurantCheckDate}`);
-  lines.push(`- 預估飯店總額：€${evalResult.hotelTotals.totalPrice.toLocaleString("en-US")}（未扣 GHA D$）｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚｜真溫泉 ${evalResult.hotelTotals.thermalNights} 晚｜換宿 ${evalResult.hotelTotals.switches} 次`);
+  const amexParts = [];
+  if (evalResult.hotelTotals.fhrCount > 0) amexParts.push(`FHR ${evalResult.hotelTotals.fhrCount} 段`);
+  if (evalResult.hotelTotals.thcCount > 0) amexParts.push(`THC ${evalResult.hotelTotals.thcCount} 段`);
+  const amexNote = amexParts.length ? `｜Amex ${amexParts.join("・")}` : "";
+  lines.push(`- 預估飯店總額：€${evalResult.hotelTotals.totalPrice.toLocaleString("en-US")}（未扣 GHA D$）｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚｜真溫泉 ${evalResult.hotelTotals.thermalNights} 晚${amexNote}｜換宿 ${evalResult.hotelTotals.switches} 次`);
   lines.push(`- 聖誕杯：已選 ${evalResult.collectedMugs}/${evalResult.totalCatalogMugs}｜地下古蹟：${evalResult.selectedUgCount}/${evalResult.totalUgCount}｜莫蘭迪：${evalResult.selectedMorandiCount}/${evalResult.totalMorandiCount}`);
   lines.push(`- 交通模式：${state.transport === "self_drive" ? "自駕（BZ6→LIN）" : state.transport === "no_drive" ? "全程免自駕" : "12/27 看雪況雙保險（未決）"}`);
   lines.push("");

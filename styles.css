@@ -935,6 +935,8 @@ details.card-details ul {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-size: 0.9375rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .daily-hotel-list {
