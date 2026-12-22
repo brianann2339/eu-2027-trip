@@ -1,5 +1,5 @@
 // Leaflet 互動地圖控制器（全線地圖總覽 + 每日迷你地圖）
-import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261222b";
+import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261222c";
 import {
   REGION_VIEWS,
   HOTEL_PLACES,
@@ -7,8 +7,8 @@ import {
   RESTAURANT_COORDS,
   ACTIVITY_COORDS,
   ZTL_GARAGE_COORDS,
-} from "./coords.js?v=20261222b";
-import { findHotelOption, findRestaurant } from "./rules.js?v=20261222b";
+} from "./coords.js?v=20261222c";
+import { findHotelOption, findRestaurant } from "./rules.js?v=20261222c";
 
 let fullMap = null;
 let miniMap = null;
@@ -75,33 +75,21 @@ function makeDivIcon(html, cls, size = [28, 28]) {
   });
 }
 
-function attachTileLayer(map, basemap = "voyager") {
-  const voyagerUrl = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-  const voyagerAttr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+function attachTileLayer(map, basemap = "osm") {
   const osmUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   const osmAttr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const topoUrl = "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png";
+  const topoAttr = 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>';
 
-  if (basemap === "osm") {
-    return window.L.tileLayer(osmUrl, { maxZoom: 19, attribution: osmAttr }).addTo(map);
+  if (basemap === "topo") {
+    return window.L.tileLayer(topoUrl, {
+      maxZoom: 17,
+      subdomains: "abc",
+      attribution: topoAttr,
+    }).addTo(map);
   }
 
-  let errCount = 0;
-  let fellBack = false;
-  const layer = window.L.tileLayer(voyagerUrl, {
-    maxZoom: 19,
-    subdomains: "abcd",
-    attribution: voyagerAttr,
-  }).addTo(map);
-
-  layer.on("tileerror", () => {
-    errCount += 1;
-    if (!fellBack && errCount >= 4) {
-      fellBack = true;
-      map.removeLayer(layer);
-      window.L.tileLayer(osmUrl, { maxZoom: 19, attribution: osmAttr }).addTo(map);
-    }
-  });
-  return layer;
+  return window.L.tileLayer(osmUrl, { maxZoom: 19, attribution: osmAttr }).addTo(map);
 }
 
 export function destroyMaps() {
@@ -452,7 +440,7 @@ export function mountFullMap(containerEl, state, mapUi, preserveCamera = false) 
   }
 
   fullMap = window.L.map(containerEl, { scrollWheelZoom: true, zoomControl: true });
-  attachTileLayer(fullMap, mapUi.basemap || "voyager");
+  attachTileLayer(fullMap, mapUi.basemap || "osm");
 
   const { items, routeCoords } = buildMapItems(state, mapUi);
 
@@ -528,7 +516,7 @@ export function mountDailyMiniMap(containerEl, day, state, showOptional = false)
   }
 
   miniMap = window.L.map(containerEl, { scrollWheelZoom: false, zoomControl: true });
-  attachTileLayer(miniMap, "voyager");
+  attachTileLayer(miniMap, "osm");
 
   const pts = [];
   const linePts = [];

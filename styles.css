@@ -1423,14 +1423,18 @@ table.data-table tr:last-child td {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  cursor: pointer;
   font-weight: 600;
   font-size: 0.9rem;
-  list-style: none;
 }
 
-.daily-map-summary::-webkit-details-marker {
-  display: none;
+.daily-map-toggle {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
 }
 
 .daily-map-actions {

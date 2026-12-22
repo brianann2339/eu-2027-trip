@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261222b";
+} from "./data.js?v=20261222c";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261222b";
+} from "./rules.js?v=20261222c";
 import {
   createDefaultState,
   loadState,
@@ -36,8 +36,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261222b";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261222b";
+} from "./store.js?v=20261222c";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261222c";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,7 +45,7 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261222b";
+} from "./map.js?v=20261222c";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -82,11 +82,12 @@ const ui = {
       allRests: false,
       ztl: false,
     },
-    basemap: "voyager",
+    basemap: "osm",
     q: "",
     pendingFocusKey: null,
     preserveCamera: false,
   },
+  dailyMiniOpen: true,
 };
 
 const els = {};
@@ -738,16 +739,18 @@ function renderDailyView(evalResult) {
         </article>
 
         ${day.date !== "2026-12-23"
-          ? `<details open class="card daily-map-card" id="dailyMapDetails">
-              <summary class="daily-map-summary">
-                <span>本日地圖位置預覽（住宿・景點・餐廳）</span>
-                <span class="daily-map-actions" onclick="event.stopPropagation();">
+          ? `<div class="card daily-map-card">
+              <div class="daily-map-summary">
+                <button type="button" class="daily-map-toggle" data-toggle-daily-mini-collapse aria-expanded="${ui.dailyMiniOpen}">
+                  ${ui.dailyMiniOpen ? "▾" : "▸"} 本日地圖位置預覽（住宿・景點・餐廳）
+                </button>
+                <div class="daily-map-actions">
                   <label class="daily-mini-opt-label"><input type="checkbox" data-toggle-daily-mini-opt ${ui.dailyMiniShowOptional ? "checked" : ""} /> 含未勾選選配</label>
                   <button type="button" class="btn btn-sm btn-outline" data-open-map-day="${day.id}">放大至全螢幕地圖 ↗</button>
-                </span>
-              </summary>
-              <div id="dailyMiniMap" class="daily-mini-map" aria-label="${esc(day.date)} 本日位置地圖"></div>
-            </details>`
+                </div>
+              </div>
+              ${ui.dailyMiniOpen ? `<div id="dailyMiniMap" class="daily-mini-map" aria-label="${esc(day.date)} 本日位置地圖"></div>` : ""}
+            </div>`
           : ""}
 
         <section class="section-block" style="margin-top:16px;">
@@ -1223,7 +1226,7 @@ function renderMapView() {
           <div class="filter-group" style="flex:0 0 auto; min-width:auto;">
             <label>底圖樣式</label>
             <button type="button" class="btn btn-outline" data-map-basemap>
-              ${ui.map.basemap === "osm" ? "切換簡潔 Voyager 底圖" : "切換詳細 OSM 底圖"}
+              ${ui.map.basemap === "topo" ? "切換標準街道底圖" : "切換地形等高線底圖"}
             </button>
           </div>
         </div>
@@ -1894,8 +1897,14 @@ function bindEvents() {
     }
 
     if (e.target.closest("[data-map-basemap]")) {
-      ui.map.basemap = ui.map.basemap === "osm" ? "voyager" : "osm";
+      ui.map.basemap = ui.map.basemap === "topo" ? "osm" : "topo";
       ui.map.preserveCamera = true;
+      renderAll();
+      return;
+    }
+
+    if (e.target.closest("[data-toggle-daily-mini-collapse]")) {
+      ui.dailyMiniOpen = !ui.dailyMiniOpen;
       renderAll();
       return;
     }
