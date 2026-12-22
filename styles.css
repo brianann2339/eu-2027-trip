@@ -1738,6 +1738,25 @@ table.data-table tr:last-child td {
   margin-top: 3px;
 }
 
+.badge-lounge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #EEF2F8;
+  color: #1E3A5F;
+  border: 1px solid #9CB2CE;
+}
+
+.lounge-line {
+  font-size: 0.76rem;
+  color: #1E3A5F;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
 @media (max-width: 960px) {
   .map-workbench {
     grid-template-columns: 1fr;

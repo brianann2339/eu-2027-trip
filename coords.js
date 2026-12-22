@@ -13,6 +13,7 @@ export const REGION_VIEWS = {
 export const HOTEL_PLACES = {
   // 慕尼黑
   h_hilton_muc_city: { coords: [48.12981, 11.59272], cityId: "muc", name: "Hilton Munich City" },
+  h_hilton_muc_airport: { coords: [48.35562, 11.78869], cityId: "muc", name: "Hilton Munich Airport" },
   h_kempinski_muc: { coords: [48.13917, 11.58196], cityId: "muc", name: "Hotel Vier Jahreszeiten Kempinski Munich" },
   h_koenigshof_muc: { coords: [48.13965, 11.56454], cityId: "muc", name: "Koenigshof, a Luxury Collection Hotel" },
   h_the_dean_muc: { coords: [48.13986, 11.54058], cityId: "muc", name: "The Dean Munich" },
@@ -94,6 +95,7 @@ export const HOTEL_OPTION_PLACES = {
   cortiina_muc: ["h_cortiina_muc"],
   sofitel_bayerpost_muc: ["h_sofitel_bayerpost_muc"],
   louis_muc: ["h_louis_muc"],
+  hilton_muc_airport: ["h_hilton_muc_airport"],
 
   // seg2 (4)
   hgi_innsbruck: ["h_hgi_innsbruck"],
@@ -164,6 +166,7 @@ export const HOTEL_OPTION_PLACES = {
   palazzo_cordusio_4n: ["h_palazzo_cordusio"],
   park_hyatt_milan_4n: ["h_park_hyatt_milan"],
   portrait_milano_4n: ["h_portrait_milano"],
+  gallia_fhr_2n_hilton_2n: ["h_excelsior_gallia", "h_hilton_milan"],
 };
 
 // 全部 27 筆餐廳座標

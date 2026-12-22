@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261222c";
+} from "./data.js?v=20261222d";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261222c";
+} from "./rules.js?v=20261222d";
 import {
   createDefaultState,
   loadState,
@@ -36,8 +36,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261222c";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261222c";
+} from "./store.js?v=20261222d";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261222d";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,7 +45,7 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261222c";
+} from "./map.js?v=20261222d";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -234,6 +234,10 @@ function channelLabel(ch) {
   return map[ch] || ch;
 }
 
+function renderLoungeBadge(opt) {
+  return opt?.hiltonLounge ? `<span class="badge-lounge">★ 希爾頓行政酒廊</span>` : "";
+}
+
 function renderWaterBadge(waterType) {
   if (!waterType) return "";
   const map = {
@@ -356,9 +360,9 @@ function renderKpiBar(evalResult) {
       <span class="kpi-sub">未扣 GHA D$｜換宿 ${hotelTotals.switches} 次</span>
     </div>
     <div class="kpi-chip">
-      <span class="kpi-label">Hilton / 萬豪 / GHA</span>
+      <span class="kpi-label">Hilton 鑽卡 / 萬豪 / GHA</span>
       <span class="kpi-val">${hotelTotals.hiltonNights} / ${hotelTotals.marriottNights} / ${hotelTotals.ghaNights} 晚</span>
-      <span class="kpi-sub">Amex FHR ${hotelTotals.fhrCount} 段 · THC ${hotelTotals.thcCount || 0} 段</span>
+      <span class="kpi-sub">酒廊 ${hotelTotals.loungeSegs || 0} 段 · FHR ${hotelTotals.fhrCount} · THC ${hotelTotals.thcCount || 0}</span>
     </div>
     <div class="kpi-chip">
       <span class="kpi-label">第三方 / 真天然地熱溫泉</span>
@@ -789,7 +793,7 @@ function renderDailyView(evalResult) {
               const selOptsHtml = seg.options
                 .map(
                   (o) =>
-                    `<option value="${esc(o.id)}" ${o.id === opt.id ? "selected" : ""}>[${fmtEuro(o.pricePerNight)}/晚｜${esc(o.program)}${o.fhr ? "｜FHR" : o.thc ? "｜THC" : ""}${o.waterType ? `｜${waterShortText(o.waterType)}` : ""}｜${esc(o.availability || "12/22 有房")}] ${esc(o.name)}</option>`
+                    `<option value="${esc(o.id)}" ${o.id === opt.id ? "selected" : ""}>[${fmtEuro(o.pricePerNight)}/晚｜${esc(o.program)}${o.hiltonLounge ? "｜★行政酒廊" : ""}${o.fhr ? "｜FHR" : o.thc ? "｜THC" : ""}${o.waterType ? `｜${waterShortText(o.waterType)}` : ""}｜${esc(o.availability || "12/22 有房")}] ${esc(o.name)}</option>`
                 )
                 .join("");
               const listHtml = seg.options
@@ -806,6 +810,7 @@ function renderDailyView(evalResult) {
                         <span class="tag tabular">共 ${fmtEuro(o.totalPrice)}</span>
                         <span class="badge-snap ${availCls(o.availability)}">${esc(o.availability || "12/18 實測有房")}</span>
                         ${renderWaterBadge(o.waterType)}
+                        ${renderLoungeBadge(o)}
                         ${o.fhr ? `<span class="tag">Amex FHR</span>` : ""}${o.thc ? `<span class="tag">Amex THC</span>` : ""}
                       </div>
                       <span class="muted" style="font-size:0.77rem;">${esc(o.city)} · ${esc(o.breakfast)}</span>
@@ -832,11 +837,13 @@ function renderDailyView(evalResult) {
                     ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
                     ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
                     ${renderWaterBadge(opt.waterType)}
+                    ${renderLoungeBadge(opt)}
                     ${opt.fhr ? `<span class="tag">Amex FHR</span>` : ""}${opt.thc ? `<span class="tag">Amex THC</span>` : ""}
                     ${renderProgressPill(segProgId)}
                   </div>
                   <p class="muted" style="margin-top:6px;">${esc(opt.priceNote)}</p>
                   <p class="muted" style="margin-top:2px;"><strong>餐食：</strong>${esc(opt.breakfast)}</p>
+                  ${opt.loungeNote ? `<p class="lounge-line" style="margin-top:2px;"><strong>行政酒廊：</strong>${esc(opt.loungeNote)}</p>` : ""}
                   <div class="card-actions">
                     <select class="status-select" data-hotel-channel="${seg.id}" aria-label="${esc(seg.label)} 訂房管道">
                       <option value="default" ${segChannel === "default" ? "selected" : ""}>管道：依飯店預設</option>
@@ -1268,6 +1275,7 @@ function renderPlanView() {
     let thirdParty = 0;
     let fhr = 0;
     let thc = 0;
+    let lounge = 0;
     for (const [segId, hid] of Object.entries(p.hotels)) {
       const opt = findHotelOption(segId, hid);
       if (opt) {
@@ -1279,6 +1287,7 @@ function renderPlanView() {
         thirdParty += opt.thirdPartyNights || 0;
         if (opt.fhr) fhr += 1;
         if (opt.thc) thc += 1;
+        if (opt.hiltonLounge) lounge += 1;
       }
     }
     return `
@@ -1293,6 +1302,7 @@ function renderPlanView() {
             <span class="tag">GHA ${gha} 晚</span>
             <span class="tag">第三方 ${thirdParty} 晚</span>
             <span class="tag">真地熱溫泉 ${thermal} 晚</span>
+            ${lounge > 0 ? `<span class="badge-lounge">★ 行政酒廊 ${lounge} 段</span>` : ""}
             ${fhr > 0 ? `<span class="tag">Amex FHR</span>` : ""}
             ${thc > 0 ? `<span class="tag">Amex THC</span>` : ""}
           </div>
@@ -1335,9 +1345,11 @@ function renderPlanView() {
               ${opt.radissonNights ? `<span class="tag">Radisson ${opt.radissonNights}n</span>` : ""}
               ${opt.thirdPartyNights ? `<span class="tag">第三方 ${opt.thirdPartyNights}n</span>` : ""}
               ${renderWaterBadge(opt.waterType)}
+              ${renderLoungeBadge(opt)}
               ${opt.fhr ? `<span class="tag">Amex FHR</span>` : ""}${opt.thc ? `<span class="tag">Amex THC</span>` : ""}
               ${opt.availability ? `<span class="badge-snap ${/售罄/.test(opt.availability) ? "stop" : /剩|需重查|需確認|限連住|僅積分/.test(opt.availability) ? "wait" : "ok"}">${esc(opt.availability)}</span>` : ""}
             </div>
+            ${opt.loungeNote ? `<span class="lounge-line">${esc(opt.loungeNote)}</span>` : ""}
             <div class="hotel-opt-foot">
               <span class="muted" style="font-size:0.78rem;">${esc(opt.breakfast)}</span>
               <button type="button" class="btn btn-sm btn-ghost map-inline-btn" data-focus-map-entity="hotel|${esc(seg.id)}|${esc(opt.id)}|${esc(seg.cityId)}">在地圖看</button>

@@ -1,5 +1,5 @@
 // Leaflet 互動地圖控制器（全線地圖總覽 + 每日迷你地圖）
-import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261222c";
+import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261222d";
 import {
   REGION_VIEWS,
   HOTEL_PLACES,
@@ -7,8 +7,8 @@ import {
   RESTAURANT_COORDS,
   ACTIVITY_COORDS,
   ZTL_GARAGE_COORDS,
-} from "./coords.js?v=20261222c";
-import { findHotelOption, findRestaurant } from "./rules.js?v=20261222c";
+} from "./coords.js?v=20261222d";
+import { findHotelOption, findRestaurant } from "./rules.js?v=20261222d";
 
 let fullMap = null;
 let miniMap = null;
@@ -158,11 +158,12 @@ export function buildMapItems(state, mapUi) {
         badges: [
           `已選 ${seg.id.toUpperCase()}`,
           `${fmtEuro(opt.pricePerNight)}/晚`,
+          opt.hiltonLounge ? "★ 希爾頓行政酒廊" : "",
           opt.fhr ? "Amex FHR" : "",
           opt.thc ? "Amex THC" : "",
           waterShort(opt.waterType),
         ].filter(Boolean),
-        note: `${opt.availability || ""}｜${opt.breakfast || ""}`,
+        note: `${opt.availability || ""}｜${opt.breakfast || ""}${opt.loungeNote ? `｜${opt.loungeNote}` : ""}`,
         segId: seg.id,
         optId: opt.id,
         isSelected: true,
@@ -211,12 +212,13 @@ export function buildMapItems(state, mapUi) {
         subtitle: `${seg.label}（${seg.dates}）｜${opt.program}`,
         badges: [
           `${fmtEuro(opt.pricePerNight)}/晚`,
+          opt.hiltonLounge ? "★ 希爾頓行政酒廊" : "",
           opt.fhr ? "Amex FHR" : "",
           opt.thc ? "Amex THC" : "",
           waterShort(opt.waterType),
           opt.availability || "",
         ].filter(Boolean),
-        note: `${opt.breakfast || ""} ${opt.priceNote || ""}`.trim(),
+        note: `${opt.breakfast || ""} ${opt.loungeNote || ""} ${opt.priceNote || ""}`.trim(),
         segId: seg.id,
         optId: opt.id,
         isSelected: false,
