@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261222a";
+} from "./data.js?v=20261222b";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261222a";
+} from "./rules.js?v=20261222b";
 import {
   createDefaultState,
   loadState,
@@ -36,7 +36,16 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261222a";
+} from "./store.js?v=20261222b";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261222b";
+import {
+  destroyMaps,
+  buildMapItems,
+  mountFullMap,
+  focusFullMapItem,
+  mountDailyMiniMap,
+  invalidateMiniMap,
+} from "./map.js?v=20261222b";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -60,6 +69,24 @@ const ui = {
   undoSnapshot: null,
   undoLabel: "",
   pendingReturn: null,
+  dailyMiniShowOptional: false,
+  map: {
+    region: "all",
+    dayId: "all",
+    layers: {
+      selectedHotels: true,
+      candidateHotels: false,
+      checkedActs: true,
+      optionalActs: false,
+      assignedRests: true,
+      allRests: false,
+      ztl: false,
+    },
+    basemap: "voyager",
+    q: "",
+    pendingFocusKey: null,
+    preserveCamera: false,
+  },
 };
 
 const els = {};
@@ -141,9 +168,14 @@ function applyHashFiltersOnBoot() {
   if (hash.startsWith("#view=")) {
     const params = new URLSearchParams(hash.slice(1));
     const v = params.get("view");
-    if (["todos", "daily", "restaurants", "plan"].includes(v)) ui.view = v;
+    if (["todos", "daily", "map", "restaurants", "plan"].includes(v)) ui.view = v;
     const d = params.get("day");
     if (d && DAYS.some((x) => x.id === d)) ui.selectedDayId = d;
+    if (v === "map") {
+      const r = params.get("region");
+      if (r && REGION_VIEWS[r]) ui.map.region = r;
+      if (d && DAYS.some((x) => x.id === d)) ui.map.dayId = d;
+    }
     if (v === "restaurants") {
       for (const k of ["city", "date", "channel", "snapshot", "progress", "q"]) {
         if (params.has(k)) ui.restFilter[k] = params.get(k) || (k === "q" ? "" : "all");
@@ -157,6 +189,10 @@ function syncViewHash() {
   const params = new URLSearchParams();
   params.set("view", ui.view);
   if (ui.view === "daily") params.set("day", ui.selectedDayId);
+  if (ui.view === "map") {
+    if (ui.map.region && ui.map.region !== "all") params.set("region", ui.map.region);
+    if (ui.map.dayId && ui.map.dayId !== "all") params.set("day", ui.map.dayId);
+  }
   if (ui.view === "restaurants") {
     for (const [k, v] of Object.entries(ui.restFilter)) {
       if (v && v !== "all") params.set(k, v);
@@ -701,6 +737,19 @@ function renderDailyView(evalResult) {
           ${day.alerts.length ? `<div class="alert-box"><ul>${day.alerts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : ""}
         </article>
 
+        ${day.date !== "2026-12-23"
+          ? `<details open class="card daily-map-card" id="dailyMapDetails">
+              <summary class="daily-map-summary">
+                <span>本日地圖位置預覽（住宿・景點・餐廳）</span>
+                <span class="daily-map-actions" onclick="event.stopPropagation();">
+                  <label class="daily-mini-opt-label"><input type="checkbox" data-toggle-daily-mini-opt ${ui.dailyMiniShowOptional ? "checked" : ""} /> 含未勾選選配</label>
+                  <button type="button" class="btn btn-sm btn-outline" data-open-map-day="${day.id}">放大至全螢幕地圖 ↗</button>
+                </span>
+              </summary>
+              <div id="dailyMiniMap" class="daily-mini-map" aria-label="${esc(day.date)} 本日位置地圖"></div>
+            </details>`
+          : ""}
+
         <section class="section-block" style="margin-top:16px;">
           <div class="section-head">
             <h3 class="section-title">核心行程（${day.core.length}）</h3>
@@ -791,6 +840,7 @@ function renderDailyView(evalResult) {
                       <option value="third_party" ${segChannel === "third_party" ? "selected" : ""}>管道：改計第三方 OTA</option>
                     </select>
                     ${renderProgressSelect(segProgId, segStatus)}
+                    <button type="button" class="btn btn-sm btn-outline" data-focus-map-entity="hotel|${esc(seg.id)}|${esc(opt.id)}|${esc(seg.cityId)}">在地圖看</button>
                   </div>
                   <details class="card-details">
                     <summary>升等、停車／ZTL 與訂房備註</summary>
@@ -1020,6 +1070,7 @@ function renderRestaurantsView() {
                 ${r.menuPdfUrl ? `<a class="btn btn-sm btn-outline" href="${esc(r.menuPdfUrl)}" target="_blank" rel="noopener noreferrer">跨年菜單 PDF ↗</a>` : ""}
                 ${r.phone ? `<a class="btn btn-sm btn-outline" href="tel:${esc(r.phone.replace(/[^+\d]/g, ""))}" data-track-id="${esc(progId)}" data-track-label="${esc(r.name)}" data-track-action="tel">${esc(r.phone)}</a>` : ""}
                 ${r.email ? `<button type="button" class="btn btn-sm btn-outline" data-open-email="${esc(r.id)}|${firstDate}|${firstMeal}">複製${r.lang === "de" ? "德文" : "義文"}訂位信</button>` : ""}
+                <button type="button" class="btn btn-sm btn-outline" data-focus-map-entity="rest|${esc(r.id)}|${esc(r.cityId)}">在地圖看</button>
                 ${scheduledBadges}
               </div>
 
@@ -1098,6 +1149,110 @@ function renderRestaurantsView() {
   `;
 }
 
+// ---------- VIEW 3B: 地圖總覽 (Interactive Leaflet Map) ----------
+function renderMapView() {
+  const { items, counts } = buildMapItems(state, ui.map);
+  const regionBtns = Object.values(REGION_VIEWS)
+    .map(
+      (rv) =>
+        `<button type="button" class="pill-btn ${ui.map.region === rv.id && ui.map.dayId === "all" ? "is-active" : ""}" data-map-region="${rv.id}">${esc(rv.label)}</button>`
+    )
+    .join("");
+
+  const dayOpts = [
+    `<option value="all" ${ui.map.dayId === "all" ? "selected" : ""}>全部日期（依分區顯示）</option>`,
+    ...DAYS.filter((d) => d.date !== "2026-12-23").map(
+      (d) =>
+        `<option value="${d.id}" ${ui.map.dayId === d.id ? "selected" : ""}>${d.date.slice(5).replace("-", "/")}（${d.weekday}）${esc(CITY_META[d.cityId].short || CITY_META[d.cityId].label)}</option>`
+    ),
+  ].join("");
+
+  const layerDefs = [
+    ["selectedHotels", "已選飯店", counts.selectedHotels, "sw-hotel-sel"],
+    ["candidateHotels", "全部候選飯店", counts.candidateHotels, "sw-hotel-cand"],
+    ["checkedActs", "已排景點", counts.checkedActs, "sw-act"],
+    ["optionalActs", "未勾選選配", counts.optionalActs, "sw-act-dim"],
+    ["assignedRests", "已排餐廳", counts.assignedRests, "sw-rest"],
+    ["allRests", "全部收錄餐廳", counts.allRests, "sw-rest-dim"],
+    ["ztl", "ZTL 車庫", counts.ztl, "sw-ztl"],
+  ];
+
+  const layerPills = layerDefs
+    .map(([k, label, cnt, swCls]) => {
+      const active = !!ui.map.layers[k];
+      return `<button type="button" class="pill-btn map-layer-pill ${active ? "is-active" : ""}" data-map-layer="${k}">
+        <span class="map-swatch ${swCls}" aria-hidden="true"></span>${esc(label)}（${cnt}）
+      </button>`;
+    })
+    .join("");
+
+  const listHtml = items.length
+    ? items
+        .map(
+          (it) => `
+          <button type="button" class="map-list-item" data-map-focus="${esc(it.key)}">
+            <div class="map-list-head">
+              <span class="map-pin map-pin-sm ${esc(it.pinClass)}">${esc(it.pinText)}</span>
+              <strong class="map-list-title">${esc(it.title)}</strong>
+            </div>
+            <span class="muted map-list-sub">${esc(it.subtitle)}</span>
+            ${it.badges.length ? `<div class="card-meta" style="margin-top:3px;">${it.badges.slice(0, 3).map((b) => `<span class="tag">${esc(b)}</span>`).join("")}</div>` : ""}
+          </button>`
+        )
+        .join("")
+    : `<div class="empty-state" style="padding:18px;">目前篩選條件下無符合地點，請切換圖層或清空關鍵字。</div>`;
+
+  return `
+    <section class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">全行程互動地圖總覽</h2>
+        <span class="section-desc">涵蓋全部 73 項住宿選項、27 筆餐廳、歐洲實體景點與 7 處 ZTL 車庫｜點擊列表或標記可看詳情並一鍵開 Google Maps</span>
+      </div>
+
+      <div class="map-toolbar card">
+        <div class="map-region-pills">${regionBtns}</div>
+        <div class="map-controls-row">
+          <div class="filter-group">
+            <label for="mapDaySel">單日路線聚焦</label>
+            <select id="mapDaySel">${dayOpts}</select>
+          </div>
+          <div class="filter-group">
+            <label for="mapSearchInput">搜尋地名／飯店／餐廳</label>
+            <input type="search" id="mapSearchInput" placeholder="輸入 Tivoli、莫蘭迪、Savini..." value="${esc(ui.map.q)}" />
+          </div>
+          <div class="filter-group" style="flex:0 0 auto; min-width:auto;">
+            <label>底圖樣式</label>
+            <button type="button" class="btn btn-outline" data-map-basemap>
+              ${ui.map.basemap === "osm" ? "切換簡潔 Voyager 底圖" : "切換詳細 OSM 底圖"}
+            </button>
+          </div>
+        </div>
+        <div class="map-layer-pills">${layerPills}</div>
+      </div>
+
+      <div class="map-workbench">
+        <div class="map-stage">
+          <div id="tripMapCanvas" class="trip-map-canvas" aria-label="德奧北義互動地圖"></div>
+          <div class="map-legend">
+            <span><span class="map-swatch sw-hotel-sel"></span> 已選飯店 (S1–S5)</span>
+            <span><span class="map-swatch sw-hotel-cand"></span> 候選飯店（<strong>F</strong>＝FHR / <strong>T</strong>＝THC）</span>
+            <span><span class="map-swatch sw-act"></span> 景點（<strong>莫</strong>莫蘭迪・<strong>地</strong>地下・<strong>泉</strong>溫泉・<strong>杯</strong>市集）</span>
+            <span><span class="map-swatch sw-rest"></span> 餐廳</span>
+            <span><span class="map-swatch sw-ztl"></span> ZTL 車庫</span>
+          </div>
+        </div>
+        <aside class="map-side-panel card">
+          <div class="meal-head" style="margin-bottom:8px;">
+            <strong>目前顯示地點（${items.length}）</strong>
+            <span class="muted" style="font-size:0.76rem;">點擊移至標記</span>
+          </div>
+          <div class="map-side-list">${listHtml}</div>
+        </aside>
+      </div>
+    </section>
+  `;
+}
+
 // ---------- VIEW 4: 行程方案 (範本 / 5 段住宿 / 交通 / 未選項目與取捨) ----------
 function renderPlanView() {
   const presetsHtml = PRESETS.map((p) => {
@@ -1164,7 +1319,7 @@ function renderPlanView() {
       .map((opt) => {
         const selected = curHotelId === opt.id;
         return `
-          <button type="button" class="hotel-option ${selected ? "is-selected" : ""} ${selected && segStatus === "booked" ? "is-locked" : ""}" data-select-hotel="${seg.id}|${opt.id}">
+          <div class="hotel-option ${selected ? "is-selected" : ""} ${selected && segStatus === "booked" ? "is-locked" : ""}" role="button" tabindex="0" data-select-hotel="${seg.id}|${opt.id}">
             <div class="card-title-row" style="width:100%;">
               <strong style="font-size:0.93rem;">${selected ? "● " : "○ "}${esc(opt.name)}</strong>
               <span class="hotel-price">${fmtEuro(opt.totalPrice)}</span>
@@ -1180,8 +1335,11 @@ function renderPlanView() {
               ${opt.fhr ? `<span class="tag">Amex FHR</span>` : ""}${opt.thc ? `<span class="tag">Amex THC</span>` : ""}
               ${opt.availability ? `<span class="badge-snap ${/售罄/.test(opt.availability) ? "stop" : /剩|需重查|需確認|限連住|僅積分/.test(opt.availability) ? "wait" : "ok"}">${esc(opt.availability)}</span>` : ""}
             </div>
-            <span class="muted" style="font-size:0.78rem;">${esc(opt.breakfast)}</span>
-          </button>`;
+            <div class="hotel-opt-foot">
+              <span class="muted" style="font-size:0.78rem;">${esc(opt.breakfast)}</span>
+              <button type="button" class="btn btn-sm btn-ghost map-inline-btn" data-focus-map-entity="hotel|${esc(seg.id)}|${esc(opt.id)}|${esc(seg.cityId)}">在地圖看</button>
+            </div>
+          </div>`;
       })
       .join("");
 
@@ -1484,6 +1642,7 @@ function showPendingReturnPrompt() {
 
 // ---------- Main Render ----------
 function renderAll() {
+  destroyMaps();
   const evalResult = evaluateTrip(state);
   renderRouteRibbon(evalResult);
   renderKpiBar(evalResult);
@@ -1494,6 +1653,8 @@ function renderAll() {
     els.mainContent.innerHTML = renderTodosView(evalResult);
   } else if (ui.view === "daily") {
     els.mainContent.innerHTML = renderDailyView(evalResult);
+  } else if (ui.view === "map") {
+    els.mainContent.innerHTML = renderMapView();
   } else if (ui.view === "restaurants") {
     els.mainContent.innerHTML = renderRestaurantsView();
   } else {
@@ -1501,6 +1662,34 @@ function renderAll() {
   }
 
   syncViewHash();
+
+  requestAnimationFrame(() => {
+    if (ui.view === "map") {
+      const canvas = document.getElementById("tripMapCanvas");
+      if (canvas) {
+        const keepCam = ui.map.preserveCamera;
+        const focusKey = ui.map.pendingFocusKey;
+        ui.map.preserveCamera = false;
+        ui.map.pendingFocusKey = null;
+        mountFullMap(canvas, state, ui.map, keepCam);
+        if (focusKey) {
+          setTimeout(() => focusFullMapItem(focusKey), 180);
+        }
+      }
+    } else if (ui.view === "daily") {
+      const miniEl = document.getElementById("dailyMiniMap");
+      const curDay = DAYS.find((d) => d.id === ui.selectedDayId);
+      if (miniEl && curDay) {
+        mountDailyMiniMap(miniEl, curDay, state, ui.dailyMiniShowOptional);
+        const det = document.getElementById("dailyMapDetails");
+        if (det) {
+          det.addEventListener("toggle", () => {
+            if (det.open) invalidateMiniMap();
+          });
+        }
+      }
+    }
+  });
 }
 
 // ---------- Event Binding ----------
@@ -1634,12 +1823,122 @@ function bindEvents() {
       return;
     }
 
+    const focusEntityBtn = e.target.closest("[data-focus-map-entity]");
+    if (focusEntityBtn) {
+      e.stopPropagation();
+      const parts = focusEntityBtn.dataset.focusMapEntity.split("|");
+      const kind = parts[0];
+      ui.view = "map";
+      ui.map.dayId = "all";
+      ui.map.q = "";
+      ui.map.preserveCamera = false;
+      if (kind === "hotel") {
+        const [, segId, optId, cityId] = parts;
+        ui.map.region = cityId && REGION_VIEWS[cityId] ? cityId : "all";
+        if (state.hotels[segId] === optId) {
+          ui.map.layers.selectedHotels = true;
+          const pk = HOTEL_OPTION_PLACES[optId]?.[0] || "";
+          ui.map.pendingFocusKey = pk ? `hsel_${segId}_${pk}` : null;
+        } else {
+          ui.map.layers.candidateHotels = true;
+          ui.map.pendingFocusKey = `hcand_${segId}_${optId}`;
+        }
+      } else if (kind === "rest") {
+        const [, restId, cityId] = parts;
+        ui.map.region = cityId && REGION_VIEWS[cityId] ? cityId : "all";
+        const isAssigned = DAYS.some((d) => state.meals[d.id]?.lunch === restId || state.meals[d.id]?.dinner === restId);
+        if (isAssigned) ui.map.layers.assignedRests = true;
+        else ui.map.layers.allRests = true;
+        ui.map.pendingFocusKey = `rest_${restId}`;
+      }
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const openMapDayBtn = e.target.closest("[data-open-map-day]");
+    if (openMapDayBtn) {
+      const did = openMapDayBtn.dataset.openMapDay;
+      const d = DAYS.find((x) => x.id === did);
+      ui.view = "map";
+      ui.map.dayId = did;
+      ui.map.region = d?.cityId || "all";
+      ui.map.layers.selectedHotels = true;
+      ui.map.layers.checkedActs = true;
+      ui.map.layers.assignedRests = true;
+      ui.map.layers.optionalActs = ui.dailyMiniShowOptional;
+      ui.map.preserveCamera = false;
+      ui.map.pendingFocusKey = null;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const mapRegionBtn = e.target.closest("[data-map-region]");
+    if (mapRegionBtn) {
+      ui.map.region = mapRegionBtn.dataset.mapRegion;
+      ui.map.dayId = "all";
+      ui.map.preserveCamera = false;
+      ui.map.pendingFocusKey = null;
+      renderAll();
+      return;
+    }
+
+    const mapLayerBtn = e.target.closest("[data-map-layer]");
+    if (mapLayerBtn) {
+      const lk = mapLayerBtn.dataset.mapLayer;
+      ui.map.layers[lk] = !ui.map.layers[lk];
+      ui.map.preserveCamera = true;
+      renderAll();
+      return;
+    }
+
+    if (e.target.closest("[data-map-basemap]")) {
+      ui.map.basemap = ui.map.basemap === "osm" ? "voyager" : "osm";
+      ui.map.preserveCamera = true;
+      renderAll();
+      return;
+    }
+
+    const mapFocusBtn = e.target.closest("[data-map-focus]");
+    if (mapFocusBtn) {
+      focusFullMapItem(mapFocusBtn.dataset.mapFocus);
+      return;
+    }
+
+    const mapToggleActBtn = e.target.closest("[data-map-toggle-act]");
+    if (mapToggleActBtn) {
+      const actId = mapToggleActBtn.dataset.mapToggleAct;
+      state.activities[actId] = !state.activities[actId];
+      saveState(state);
+      ui.map.preserveCamera = true;
+      renderAll();
+      return;
+    }
+
+    const mapJumpRestBtn = e.target.closest("[data-map-jump-rest]");
+    if (mapJumpRestBtn) {
+      const rid = mapJumpRestBtn.dataset.mapJumpRest;
+      const rest = findRestaurant(rid);
+      ui.view = "restaurants";
+      ui.restFilter.city = "all";
+      ui.restFilter.date = "all";
+      ui.restFilter.channel = "all";
+      ui.restFilter.snapshot = "all";
+      ui.restFilter.progress = "all";
+      ui.restFilter.q = rest ? rest.name.split("（")[0] : "";
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
     const hotelBtn = e.target.closest("[data-select-hotel]");
     if (hotelBtn) {
       const [segId, optId] = hotelBtn.dataset.selectHotel.split("|");
       state.hotels[segId] = optId;
       state.presetId = "custom";
       saveState(state);
+      if (ui.view === "map") ui.map.preserveCamera = true;
       renderAll();
       return;
     }
@@ -1744,6 +2043,21 @@ function bindEvents() {
       renderAll();
       return;
     }
+    if (t.matches("[data-toggle-daily-mini-opt]")) {
+      ui.dailyMiniShowOptional = t.checked;
+      renderAll();
+      return;
+    }
+    if (t.id === "mapDaySel") {
+      ui.map.dayId = t.value;
+      if (t.value !== "all") {
+        const d = DAYS.find((x) => x.id === t.value);
+        if (d) ui.map.region = d.cityId;
+      }
+      ui.map.preserveCamera = false;
+      renderAll();
+      return;
+    }
     if (t.id === "todoFilterSel") {
       ui.todoFilter = t.value;
       renderAll();
@@ -1763,6 +2077,15 @@ function bindEvents() {
 
   document.addEventListener("input", (e) => {
     const t = e.target;
+    if (t.id === "mapSearchInput") {
+      const pos = t.selectionStart;
+      ui.map.q = t.value;
+      ui.map.preserveCamera = true;
+      renderAll();
+      const nf = document.getElementById("mapSearchInput");
+      if (nf) { nf.focus(); nf.setSelectionRange(pos, pos); }
+      return;
+    }
     if (t.id === "rfQ") {
       const pos = t.selectionStart;
       ui.restFilter.q = t.value;

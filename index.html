@@ -6,7 +6,8 @@
   <title>德奧北義冬季行程規劃器 · 2026/12/23–2027/01/06</title>
   <meta name="description" content="2026/12/23–2027/01/06 德奧北義 13 晚住宿・15 個日曆日互動式自選規劃器，整合飯店會籍、交通切換、12/20 餐廳實測空位、地下古蹟、莫蘭迪四館與聖誕杯清單。" />
   <meta name="theme-color" content="#EFEBE4" />
-  <link rel="stylesheet" href="./styles.css?v=20261222a" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css?v=20261222b" />
 </head>
 <body>
   <div class="app-shell">
@@ -63,6 +64,10 @@
           <span class="nav-label">每日行程</span>
           <span class="nav-count">15 天</span>
         </button>
+        <button type="button" class="nav-btn" data-view="map">
+          <span class="nav-label">地圖總覽</span>
+          <span class="nav-count" id="navCountMap">5 區</span>
+        </button>
         <button type="button" class="nav-btn" data-view="restaurants">
           <span class="nav-label">餐廳索引</span>
           <span class="nav-count" id="navCountRestaurants">27</span>
@@ -102,6 +107,10 @@
       <span class="mnav-sym" aria-hidden="true">▤</span>
       <span>每日</span>
     </button>
+    <button type="button" class="mnav-btn" data-view="map">
+      <span class="mnav-sym" aria-hidden="true">⌖</span>
+      <span>地圖</span>
+    </button>
     <button type="button" class="mnav-btn" data-view="restaurants">
       <span class="mnav-sym" aria-hidden="true">◎</span>
       <span>餐廳</span>
@@ -134,6 +143,7 @@
   <!-- 隱藏檔案匯入框 -->
   <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
 
-  <script type="module" src="./app.js?v=20261222a"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="./app.js?v=20261222b"></script>
 </body>
 </html>
