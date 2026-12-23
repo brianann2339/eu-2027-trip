@@ -1750,6 +1750,18 @@ table.data-table tr:last-child td {
   border: 1px solid #9CB2CE;
 }
 
+.badge-anchor {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #F6EFE2;
+  color: #6E4713;
+  border: 1px solid #CFA86E;
+}
+
 .lounge-line {
   font-size: 0.76rem;
   color: #1E3A5F;

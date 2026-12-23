@@ -1,8 +1,21 @@
 // 版本化狀態持久化、安全套用範本、復原與 URL fragment Base64URL 分享（排除個人備註）
-import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261222d";
+import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261223a";
 
 export const STORAGE_KEY = "eu2027_trip_planner_v1";
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+const ANCHOR_MIGRATION_V2_ON = [
+  "act_1224_mkt",
+  "act_1224_isartor",
+  "act_1225_erding",
+  "act_1225_muc_airport",
+  "act_1226_mkt",
+  "act_1227_mine",
+  "act_1228_train",
+  "act_1229_seceda",
+  "act_0105_scala",
+];
+const ANCHOR_MIGRATION_V2_MUGS = ["mug_muc_main", "mug_muc_isartor", "mug_muc_airport", "mug_ibk_2026"];
 
 export function createDefaultState() {
   const preset = PRESETS[0];
@@ -62,6 +75,12 @@ export function migrateState(raw) {
     updatedAt: raw.updatedAt || base.updatedAt,
     schemaVersion: SCHEMA_VERSION,
   };
+
+  if ((raw.schemaVersion || 1) < 2) {
+    for (const id of ANCHOR_MIGRATION_V2_ON) merged.activities[id] = true;
+    merged.activities.act_1225_glyp = false;
+    for (const mugId of ANCHOR_MIGRATION_V2_MUGS) merged.mugs[mugId] = true;
+  }
 
   if (raw.meals && typeof raw.meals === "object") {
     for (const day of DAYS) {

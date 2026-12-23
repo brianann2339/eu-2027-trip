@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261222d";
+} from "./data.js?v=20261223a";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261222d";
+} from "./rules.js?v=20261223a";
 import {
   createDefaultState,
   loadState,
@@ -36,8 +36,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261222d";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261222d";
+} from "./store.js?v=20261223a";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261223a";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,7 +45,7 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261222d";
+} from "./map.js?v=20261223a";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -595,6 +595,7 @@ function renderDailyView(evalResult) {
           </label>
           ${act.desc ? `<p class="act-desc">${esc(act.desc)}</p>` : ""}
           <div class="card-meta">
+            ${act.userAnchor ? `<span class="badge-anchor">★ 已鎖定必去</span>` : ""}
             <span class="tag">${isCore ? "核心" : "選配"}</span>
             <span class="tag">${esc(act.category)}</span>
             ${act.era ? `<span class="tag">${esc(act.era)}</span>` : ""}

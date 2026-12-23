@@ -1,7 +1,8 @@
-// 唯讀原始事實庫（所有價格、時段、網址、電話、年代與營業狀態均源自 2026-12-18 至 2026-12-22 查核紀錄）
+// 唯讀原始事實庫（所有價格、時段、網址、電話、年代與營業狀態均源自 2026-12-18 至 2026-12-23 查核紀錄）
 export const DATA_META = {
   hotelCheckDate: "2026-12-22",
   restaurantCheckDate: "2026-12-20",
+  anchorCheckDate: "2026-12-23",
   tripStart: "2026-12-23",
   tripEnd: "2027-01-06",
   timeZone: "Europe/Rome",
@@ -2725,12 +2726,12 @@ export const RESTAURANTS = [
 ];
 
 export const MUGS = [
-  { id: "mug_muc_main", city: "慕尼黑", cityId: "muc", date: "2026-12-24", name: "瑪麗亞廣場主杯", note: "12/24 14:00 收攤前購入；手提防碎" },
-  { id: "mug_muc_isartor", city: "慕尼黑", cityId: "muc", date: "2026-12-24", name: "Isartor 火鉗酒／靴子杯", note: "12/24 11:00–14:00 逛完瑪麗亞廣場順走 12 分購入（備案：12/25 開 12:00–22:00）" },
-  { id: "mug_muc_airport", city: "慕尼黑", cityId: "muc", date: "2026-12-25", name: "MUC 機場冬季市集杯（MAC-Forum）", note: "2026/11/13–12/27 開放；12/24 僅開 11:00–16:00（07:05 抵時未開），12/25 11:00–21:00 搭 S8 直達購入" },
+  { id: "mug_muc_main", city: "慕尼黑", cityId: "muc", date: "2026-12-24", name: "瑪麗亞廣場主杯", note: "12/24 10:00–14:00 全季閉幕前購入（無 12/25 備案）；手提防碎" },
+  { id: "mug_muc_isartor", city: "慕尼黑", cityId: "muc", date: "2026-12-24", name: "Isartor 火鉗酒透明玻璃杯／靴子杯", note: "12/24 11:00–14:00 逛完瑪麗亞廣場步行約 12 分依押金（Pfand）購入（備案：12/25 開 12:00–22:00）" },
+  { id: "mug_muc_airport", city: "慕尼黑", cityId: "muc", date: "2026-12-25", name: "MUC 機場冬季市集杯（MAC-Forum）", note: "2026/11/13–12/27 開放；12/25 11:00–21:00 搭配 S2 往 Therme Erding 泡湯後順赴約 12 km 外之 MUC 機場收杯，再搭 S8 直返市區（12/24 僅開 11:00–16:00，07:05 抵時未開）" },
   { id: "mug_muc_maerchenbazar", city: "慕尼黑", cityId: "muc", date: "2026-12-25", name: "Märchenbazar 馬戲團帳篷市集杯", note: "11/26–12/28 開放；12/24 公休，12/25 12:00–21:00 照常營業（奧林匹克公園南區）", optional: true },
-  { id: "mug_ibk_matte", city: "因斯布魯克", cityId: "ibk", date: "2026-12-26", name: "因斯布魯克霧面官方杯", note: "Maria-Theresien / Hungerburg 纜車市集（黃金屋頂市集 12/23 已閉幕）" },
-  { id: "mug_ibk_2026", city: "因斯布魯克", cityId: "ibk", date: "2026-12-26", name: "2026 限量金屬釉紅／銀杯", note: "本質仍為金屬釉陶瓷杯，回程務必手提登機" },
+  { id: "mug_ibk_matte", city: "因斯布魯克", cityId: "ibk", date: "2026-12-26", name: "因斯布魯克霧面官方杯", note: "Maria-Theresien（11:00–21:00，攤位至 20:00）與 Hungerburg（週末假日 12:00–18:00）皆開至 01/06；黃金屋頂老城已於 12/23 閉幕" },
+  { id: "mug_ibk_2026", city: "因斯布魯克", cityId: "ibk", date: "2026-12-26", name: "因斯布魯克 2026 限量金屬釉紅／銀杯", note: "Bergweihnacht Innsbruck 官方限量款（christkindlmarkt.cc）：Metallic-Rot（Krampus 款）與 Metallic-Silber（天使款），約 €10；建議 12/26 抵城當天優先購入避免季末售罄，回程務必手提登機" },
   { id: "mug_brunico", city: "布魯尼科", cityId: "bzo", date: "2026-12-27", name: "Brunico 布魯尼科市集杯（東線選配）", note: "11/27–01/06 10:00–19:00；南提洛五大市集官方杯，適合東線或 Kronplatz 順遊", requiresCar: true, optional: true },
   { id: "mug_sancandido", city: "聖坎迪多", cityId: "bzo", date: "2026-12-27", name: "San Candido 三峰市集杯（東線選配）", note: "11/27–01/06 10:30–19:00；三峰聖誕市集押金陶杯，適合東多洛米蒂支線", requiresCar: true, optional: true },
   { id: "mug_vipiteno", city: "維皮泰諾", cityId: "bzo", date: "2026-12-28", name: "Vipiteno 十二鐘塔市集杯（中停選配）", note: "11/27–01/06 10:00–19:00；南提洛五大市集官方杯，位於因斯布魯克→波札諾鐵路／A22 主線上", optional: true },
@@ -2799,9 +2800,9 @@ export const DAYS = [
     hotelSegId: "seg1", daylight: "08:04–16:23",
     core: [
       { id: "act_1224_arrive", title: "07:05 抵 MUC → S8 直達飯店寄行李", time: "07:05", category: "交通", era: "", price: "", desc: "S8 機場快鐵直達 Rosenheimer Platz 站免轉車，出站即抵飯店寄放行李。", bookingRule: "Rosenheimer Platz 站下車即達；MUC 機場市集 12/24 11:00–16:00 才開攤，07:05 抵時尚未開放，建議改 12/25（11:00–21:00）或 12/24 午後折返收機場杯", requiresCar: false },
-      { id: "act_1224_mkt", title: "瑪麗亞廣場聖誕市集（14:00 收攤）", time: "10:00–13:30", category: "市集", era: "", price: "免費", desc: "慕尼黑老城中心聖誕市集，以新市政廳哥德式鐘樓為背景，收集主杯並品嚐熱紅酒。", bookingRule: "平安夜 14:00 結束營業，務必上午完成", requiresCar: false },
-      { id: "act_1224_isartor", title: "Isartor 巨型銅鍋火鉗酒市集（收火鉗酒／靴子杯）", time: "11:30–13:30", category: "市集", era: "", price: "免費", desc: "中世紀伊薩門塔樓下設高 3.4 公尺巨型銅鍋，現場燃燒蘭姆酒糖錐製作火鉗酒。", bookingRule: "12/24 官網營業 11:00–14:00，距瑪麗亞廣場步行約 12 分鐘；若來不及可改 12/25（12:00–22:00）", requiresCar: false },
-      { id: "act_1224_rest", title: "午後回房補眠調時差", time: "15:00–18:30", category: "留白", era: "", price: "", desc: "德國平安夜午後商店多數歇業，安排回房補眠調時差以銜接晚間餐敘。", bookingRule: "德國零售商店午後全關", requiresCar: false },
+      { id: "act_1224_mkt", title: "瑪麗亞廣場聖誕市集（14:00 全季閉幕前收主杯）", time: "10:00–13:00", category: "市集", era: "", price: "免費", userAnchor: true, desc: "慕尼黑老城中心聖誕市集，以新市政廳哥德式鐘樓為背景，收集慕尼黑官方主杯並品嚐熱紅酒。", bookingRule: "平安夜 10:00–14:00 為本季最終營業日，無 12/25 備案，班機抵達寄完行李後務必優先前往", requiresCar: false },
+      { id: "act_1224_isartor", title: "Isartor 巨型銅鍋火鉗酒市集（收火鉗酒透明玻璃杯／靴子杯）", time: "11:30–13:30", category: "市集", era: "", price: "免費", userAnchor: true, desc: "中世紀伊薩門中庭（Tal 50）設巨型銅鍋，現場燃燒蘭姆酒糖錐製作火鉗酒，依押金（Pfand）可保留透明玻璃杯或靴子杯。", bookingRule: "12/24 官網營業 11:00–14:00，距瑪麗亞廣場步行約 12 分鐘；若班機延誤趕不及，可改於 12/25（12:00–22:00）補收", requiresCar: false },
+      { id: "act_1224_rest", title: "午後回房補眠調時差（＋17:00–19:00 鑽卡酒廊 Happy Hour）", time: "15:00–18:30", category: "留白", era: "", price: "", desc: "德國平安夜午後商店多數歇業，回房補眠調時差；若住 Hilton Munich City 可於 17:00–19:00 至行政酒廊享用酒水熱冷點心銜接晚間餐敘。", bookingRule: "德國零售商店午後全關", requiresCar: false },
     ],
     optional: [
       { id: "act_1224_muc_airport", title: "【午後折返選配】MUC 機場冬季市集（12/24 提前收機場杯）", time: "14:00–16:00", category: "市集", era: "", price: "免費", desc: "市區市集 14:00 收攤後搭 S8 往返機場（單程約 36–39 分）提前收機場杯，換取 12/25 免再跑機場。", bookingRule: "MAC-Forum 12/24 開 11:00–16:00（BR71 07:05 抵時未開）；午後折返約 16:45 回飯店會壓縮補眠，建議搭配 MVV Airport-City-Day-Ticket（€17.50/人或團體 €32.60）", requiresCar: false },
@@ -2812,28 +2813,28 @@ export const DAYS = [
     dinnerOptions: ["brenner", "grapes_weinbar", "schwarzreiter_bar", "pfistermuehle", "schwarzreiter_rest", "spatenhaus"],
     defaultLunchId: "klosterwirt",
     defaultDinnerId: "brenner",
-    alerts: ["12/24 實測：Pfistermühle 與 Schwarzreiter 主餐廳已滿；Brenner 晚餐僅餘 21:45–22:30（低消 €120/人＋8% 服務費）。"],
+    alerts: ["12/24 瑪麗亞廣場 14:00 永久閉幕無備案（Isartor 另有 12/25 12:00–22:00 備案）；12/20 實測 Pfistermühle 與 Schwarzreiter 主餐廳已滿；Brenner 晚餐僅餘 21:45–22:30（低消 €120/人＋8% 服務費）。"],
   },
   {
-    id: "d03", date: "2026-12-25", weekday: "五", dayNum: 3, cityId: "muc", cityLabel: "慕尼黑（聖誕節）",
+    id: "d03", date: "2026-12-25", weekday: "五", dayNum: 3, cityId: "muc", cityLabel: "慕尼黑（Erding 溫泉＋機場杯）",
     hotelSegId: "seg1", daylight: "08:04–16:23",
     core: [
-      { id: "act_1225_glyp", title: "國王廣場 Glyptothek ＆ 國家古物館", time: "11:15", category: "古蹟", era: "西元前 6 世紀起", price: "", desc: "國王廣場新古典主義雙館，收藏西元前 6 世紀起古希臘與古羅馬大理石雕塑及彩繪陶瓶。", bookingRule: "聖誕節特開（希臘羅馬雕塑）", requiresCar: false },
+      { id: "act_1225_erding", title: "S2 往 Therme Erding 真天然地熱硫磺溫泉", time: "11:00–16:30", category: "溫泉", era: "地下 2,350m / 65°C", price: "€62–€72", waterType: "geothermal", userAnchor: true, desc: "慕尼黑東北郊真天然地熱硫磺溫泉園區（地下 2,350m 湧出 65°C 調溫至 34–38°C）。12/25 營業 11:00–23:00（12/24 僅開 09:00–14:00）。", bookingRule: "Rosenheimer Platz 搭 S2 至 Altenerding（約 45 分），出站步行約 800m（10–15 分）或轉假日亦有行駛之市公車 527／570 抵正門。VitalTherme & Saunen (16+) 為德式無衣裸湯區，穿泳衣區為 Therme 與 VitalOase；線上購票頁曾回 403，請本人瀏覽器確認。", requiresCar: false },
+      { id: "act_1225_muc_airport", title: "MUC 機場 MAC-Forum 冬季市集（收機場杯 → S8 直返市區）", time: "17:00–20:00", category: "市集", era: "", price: "免費", userAnchor: true, desc: "位於 T1／T2 間 MAC-Forum 有頂廣場之機場獨立冬季市集，12/25 全天 11:00–21:00 營業，熱紅酒附機場獨立押金杯。自 Therme Erding 順路前往僅約 12 km，收完搭 S8 直返市區零折返。", bookingRule: "自 Therme Erding 往 MUC：搭計程車約 15 分直達；若搭公車須先乘市公車 527 進 Erding 轉 MVV 512（約 20–25 分，512 不停溫泉正門；假日班距請以 MVV App 即時查詢）。收完杯搭 S8 約 36–39 分回 Rosenheimer Platz。", requiresCar: false },
     ],
     optional: [
-      { id: "act_1225_muc_airport", title: "慕尼黑機場 MUC 冬季市集（MAC-Forum 收機場杯）", time: "11:00–21:00", category: "市集", era: "", price: "免費", desc: "位於第一、二航廈間 MAC-Forum 有頂廣場之冬季市集，12/25 全天照常營業，熱紅酒附機場獨立押金陶杯。", bookingRule: "2026/11/13–12/27 開放；12/24 11:00–16:00（BR71 07:05 抵時未開），12/25 全天 11:00–21:00；從 Hilton 搭 S8 直達約 36–39 分", requiresCar: false },
+      { id: "act_1225_glyp", title: "國王廣場 Glyptothek ＆ 國家古物館", time: "11:15", category: "古蹟", era: "西元前 6 世紀起", price: "", desc: "國王廣場新古典主義雙館，收藏西元前 6 世紀起古希臘與古羅馬大理石雕塑及彩繪陶瓶。", bookingRule: "聖誕節特開（希臘羅馬雕塑）；若 12/25 已鎖定 Erding＋MUC 單向閉環可列為選配", requiresCar: false },
       { id: "act_1225_maerchenbazar", title: "慕尼黑 Märchenbazar 馬戲團帳篷市集（收帳篷杯）", time: "12:00–21:00", category: "市集", era: "", price: "免費", desc: "設於奧林匹克公園南區之馬戲團帳篷風格市集，12/24 公休、12/25 照常開放並提供專屬押金熱紅酒杯。", bookingRule: "2026/11/26–12/28 營業；12/24 休、12/25 12:00–21:00 開放，市區搭地鐵或電車可達", requiresCar: false },
-      { id: "act_1225_isartor", title: "【備案】Isartor 巨型銅鍋火鉗酒市集（若 12/24 未收齊）", time: "12:00–22:00", category: "市集", era: "", price: "免費", desc: "聖誕節當天照常營業之伊薩門火鉗酒聚點，可補收火鉗酒專屬杯或靴子杯。", bookingRule: "12/25 營業 12:00–22:00（原已移至 12/24 核心）", requiresCar: false },
+      { id: "act_1225_isartor", title: "【備案】Isartor 巨型銅鍋火鉗酒市集（若 12/24 未收齊透明玻璃杯）", time: "12:00–22:00", category: "市集", era: "", price: "免費", desc: "聖誕節當天照常營業之伊薩門火鉗酒聚點，若 12/24 班機延誤未收到透明玻璃杯或靴子杯，可於 12/25 晚間回市區補收。", bookingRule: "12/25 營業 12:00–22:00（原已排入 12/24 核心）", requiresCar: false },
       { id: "act_1225_mass", title: "St. Michael 聖誕大彌撒：海頓《聖尼古拉彌撒》", time: "10:00", category: "音樂", era: "16 世紀穹頂", price: "免費", desc: "聖誕節莊嚴大彌撒現場演出海頓《聖尼古拉彌撒》，散場後步行可銜接國王廣場雕塑館。", bookingRule: "11:15 剛好銜接 Glyptothek", requiresCar: false },
-      { id: "act_1225_erding", title: "S2 往 Therme Erding 真硫磺溫泉", time: "午後", category: "溫泉", era: "地下 2,350m / 65°C", price: "€62–€72", waterType: "geothermal", desc: "慕尼黑近郊大型真天然地熱硫磺溫泉園區（地下 2,350m 湧出 65°C 調溫至 34–38°C），搭 S2 直達。", bookingRule: "庫存頁曾回 403，請本人瀏覽器確認", requiresCar: false },
-      { id: "act_1225_concert", title: "慕尼黑王宮音樂會（16:00 或 19:00）", time: "16:00 / 19:00", category: "音樂", era: "巴伐利亞王宮", price: "€49.70–€65.40", desc: "巴伐利亞王宮歷史廳堂（Allerheiligen-Hofkirche 或 Hofkapelle）舉辦之聖誕特別音樂會。", bookingRule: "若已鎖定米蘭斯卡拉歌劇可免排", requiresCar: false },
+      { id: "act_1225_concert", title: "慕尼黑王宮音樂會（16:00 或 19:00）", time: "16:00 / 19:00", category: "音樂", era: "巴伐利亞王宮", price: "€49.70–€65.40", desc: "巴伐利亞王宮歷史廳堂（Allerheiligen-Hofkirche 或 Hofkapelle）舉辦之聖誕特別音樂會。", bookingRule: "若已鎖定米蘭斯卡拉《奧賽羅》可免排", requiresCar: false },
     ],
     mugIds: ["mug_muc_airport", "mug_muc_maerchenbazar"],
     lunchOptions: ["schwarzreiter_bar"],
     dinnerOptions: ["schwarzreiter_bar", "brenner", "pfistermuehle", "schwarzreiter_rest", "spatenhaus", "klosterwirt"],
     defaultLunchId: "schwarzreiter_bar",
     defaultDinnerId: "brenner",
-    alerts: ["12/25 實測：Augustiner Klosterwirt 與 Schwarzreiter 主餐廳皆公告公休；防撲空：St. Michael 皇室地下墓穴假日關閉。"],
+    alerts: ["12/25 核心動線：S2（Altenerding）→ Therme Erding（11:00–23:00）→ 計程車 15 分或 527 轉 MVV 512 赴 MUC 機場收杯（11:00–21:00）→ S8 直返市區。另實測 Augustiner Klosterwirt 與 Schwarzreiter 主餐廳公休；St. Michael 地下墓穴假日關閉。"],
   },
   {
     id: "d04", date: "2026-12-26", weekday: "六", dayNum: 4, cityId: "ibk", cityLabel: "慕尼黑 → 因斯布魯克",
@@ -2841,7 +2842,7 @@ export const DAYS = [
     core: [
       { id: "act_1226_train", title: "EC 直達火車赴因斯布魯克（1h45m）", time: "上午", category: "交通", era: "", price: "", desc: "跨境 EC 歐洲城際直達火車穿越阿爾卑斯谷地，約 1 小時 45 分鐘抵達因斯布魯克。", bookingRule: "純鐵路移動", requiresCar: false },
       { id: "act_1226_hofkirche", title: "Hofkirche 宮廷教堂青銅黑衣武士陵墓", time: "12:30 後", category: "古蹟", era: "16 世紀", price: "聯票 €14", desc: "16 世紀宮廷教堂，中央為馬克西米利安一世紀念空棺陵墓，兩側立有巨型青銅黑衣武士雕像群。", bookingRule: "12/26 節禮日 12:30–17:00 始開放", requiresCar: false },
-      { id: "act_1226_mkt", title: "Maria-Theresien ＆ Hungerburg 纜車市集", time: "14:00–17:00", category: "市集", era: "", price: "", desc: "老城 Maria-Theresien 大道水晶樹市集搭配 Hungerburg 纜車全景市集，收齊霧面杯與 2026 限量金屬釉杯。", bookingRule: "收因斯布魯克霧面杯與限量金屬釉杯", requiresCar: false },
+      { id: "act_1226_mkt", title: "Maria-Theresien ＆ Hungerburg 纜車市集（收 2026 金屬釉杯）", time: "14:00–20:00", category: "市集", era: "", price: "", userAnchor: true, desc: "Maria-Theresien 大道水晶樹市集搭配 Hungerburg 纜車全景市集，收齊 Bergweihnacht Innsbruck 2026 官方限量金屬釉杯（Metallic-Rot Krampus 款／Metallic-Silber 天使款，約 €10）與霧面官方杯。", bookingRule: "12/23 黃金屋頂老城市集已閉幕；Maria-Theresien（11:00–21:00，攤位至 20:00）與 Hungerburg（週六日／假日 12:00–18:00）皆開至 01/06。建議 12/26 抵城當天優先購入避免限量款售罄。", requiresCar: false },
     ],
     optional: [
       { id: "act_1226_stone", title: "慕尼黑《STONEHENGE 巨石陣展》中歐首展", time: "10:00–11:30", category: "古蹟", era: "新石器–青銅", price: "€10", desc: "巴伐利亞邦立考古博物館中歐首度特展，展出約 600 件巨石陣時代原件及史前青銅、鐵器文物。", bookingRule: "12/26 10:00–17:00 特開，逛完搭午班車", requiresCar: false },
@@ -2858,7 +2859,7 @@ export const DAYS = [
     id: "d05", date: "2026-12-27", weekday: "日", dayNum: 5, cityId: "ibk", cityLabel: "因斯布魯克／施瓦茨",
     hotelSegId: "seg2", daylight: "08:02–16:28",
     core: [
-      { id: "act_1227_mine", title: "施瓦茨 15 世紀地下白銀礦坑 Silberbergwerk Schwaz", time: "09:45–16:00", category: "地下", era: "15 世紀", price: "", desc: "15 世紀哈布斯堡重要銀礦遺址，搭礦坑小火車水平駛入山體 800 公尺探訪地下坑道。", bookingRule: "搭礦車入山體 800m，導覽 90 分（午餐可於坑口 Knappenkuchl）", requiresCar: false, undergroundId: "ug1" },
+      { id: "act_1227_mine", title: "施瓦茨 15 世紀地下白銀礦坑 Silberbergwerk Schwaz", time: "09:45–16:00", category: "地下", era: "15 世紀", price: "", userAnchor: true, desc: "15 世紀哈布斯堡重要銀礦遺址，搭礦坑小火車水平駛入山體 800 公尺探訪地下坑道（坑內恆溫 12°C，導覽約 90 分鐘）。", bookingRule: "12/24–25 休館；12/26–27 開放 09:45–16:00（末場 16:00）。2 人散客免事先預約（僅 ≥20 人團體須預約）；因斯布魯克搭 REX／S-Bahn 約 25 分抵 Schwaz，午餐可於坑口 Knappenkuchl。", requiresCar: false, undergroundId: "ug1" },
       { id: "act_1227_decide", title: "【關鍵決策】查南提洛雪況，拍板 12/29 自駕或取消 Avis", time: "晚間", category: "決策", era: "", price: "", desc: "依 12/29–30 南提洛最新降雪與路況預報拍板是否保留 Avis 租車，兼顧行程彈性與行車安全。", bookingRule: "晴朗→自駕；大雪→取消租車改 350 公車＋專車＋火車", requiresCar: false },
     ],
     optional: [
@@ -2877,7 +2878,7 @@ export const DAYS = [
     id: "d06", date: "2026-12-28", weekday: "一", dayNum: 6, cityId: "bzo", cityLabel: "因斯布魯克 → 波札諾／雷農",
     hotelSegId: "seg3", daylight: "07:57–16:34",
     core: [
-      { id: "act_1228_train", title: "上午火車抵波札諾 → Parkhotel Laurin 寄行李", time: "上午", category: "交通", era: "", price: "", desc: "搭火車翻越布倫納山口南下南提洛首府波札諾，出站步行 3 分鐘即達百年花園飯店。", bookingRule: "火車站步行 3 分鐘", requiresCar: false },
+      { id: "act_1228_train", title: "純火車翻越布倫納山口（因斯布魯克 → 波札諾，約 2h00m）", time: "上午", category: "交通", era: "Brenner Pass", price: "", userAnchor: true, desc: "搭 EC 或區間車純鐵路翻越布倫納山口南下波札諾，免除冬季山口自駕風險，抵站後至飯店寄放行李。", bookingRule: "全日多班 EC／區間直達車（約 2h00m）；波札諾車站步行 3 分可達老城區飯店", requiresCar: false },
       { id: "act_1228_renon", title: "雷農高原百年小火車聖誕市集 Trenatale del Renon", time: "10:00–18:00", category: "市集", era: "百年窄軌", price: "免費", desc: "搭纜車上高原轉乘百年窄軌小火車，逛停靠車廂旁之高山聖誕市集並遠眺多洛米蒂雪峰。", bookingRule: "12/28 為最後營業日；傍晚可回飯店 1911 年 Laurin Bar 小酌", requiresCar: false },
     ],
     optional: [
@@ -2896,7 +2897,7 @@ export const DAYS = [
     id: "d07", date: "2026-12-29", weekday: "二", dayNum: 7, cityId: "bzo", cityLabel: "波札諾／刀鋒山 Seceda",
     hotelSegId: "seg3", daylight: "07:57–16:34",
     core: [
-      { id: "act_1229_seceda", title: "Seceda 刀鋒山 2,519m（冬季纜車行人可登頂）＋ Baita Sofie 山屋午餐", time: "08:30–16:15", category: "風景", era: "多洛米蒂", price: "", desc: "冬季開放非滑雪客搭纜車直登海拔 2,519 公尺刀鋒山脊，正對 Odle 鋸齒峰並於 2,410m 雪脊木屋用餐。", bookingRule: "建議 11:45 前抵 2,410m Baita Sofie；需穿防滑冬靴步行壓雪路", requiresCar: false, branchNote: { self_drive: "08:30 波札諾 BZ6 取 Avis 車前往 Ortisei", no_drive: "08:28 搭 350 公車（57 分）直達 Ortisei 纜車站" } },
+      { id: "act_1229_seceda", title: "Seceda 刀鋒山 2,519m（冬季纜車行人可登頂）＋ Baita Sofie 山屋午餐", time: "08:30–16:15", category: "風景", era: "多洛米蒂雪季", price: "", userAnchor: true, desc: "冬季（2026/12/04–2027/04/04）開放非滑雪客搭 Ortisei → Furnes → Seceda 纜車直登海拔 2,519 公尺刀鋒山脊，正對有雪 Odle 鋸齒峰並於 2,410m 雪脊木屋用餐。", bookingRule: "每日 08:30–16:15 營運，遇強風或暴雪可能臨時停駛（12/28–29 早上須查 seceda.it 即時狀態）；建議 11:45 前抵 2,410m Baita Sofie，務必穿防滑冬靴步行壓雪路", requiresCar: false, branchNote: { self_drive: "08:30 波札諾 BZ6 取 Avis 車前往 Ortisei（約 45–50 分）", no_drive: "08:28 波札諾巴士總站搭 350 公車（57 分）直達 Ortisei 纜車站，14:57 回波札諾" } },
     ],
     optional: [
       { id: "act_1229_funes", title: "富內斯山谷 Val di Funes / Bressanone 市集收杯", time: "下午", category: "風景", era: "", price: "", desc: "多洛米蒂代表性山谷村落與布雷薩諾內主教座堂市集，適合自駕午後順遊拍照與收集陶杯。", bookingRule: "僅自駕分支順遊（停 Parking Priel 走 5 分）", requiresCar: true },
@@ -3028,7 +3029,7 @@ export const DAYS = [
     core: [
       { id: "act_0105_brera", title: "La Grande Brera 聯票：Pinacoteca ＋ Palazzo Citterio（莫蘭迪 #1）", time: "上午", category: "莫蘭迪", era: "1918 形而上", price: "€25", desc: "布雷拉美術館與 Palazzo Citterio 聯票，一次覽盡文藝復興名畫與莫蘭迪 1918 年《大形而上靜物》。", bookingRule: "週二 08:30–19:15 開放（38/38 時段全開）", requiresCar: false, morandiOrder: 1 },
       { id: "act_0105_900", title: "Museo del Novecento（莫蘭迪 #4：Room 9）", time: "下午", category: "莫蘭迪", era: "中晚期", price: "", desc: "緊鄰大教堂廣場之 20 世紀美術館，於 Room 9 莫蘭迪專室完成中晚期極簡灰階靜物脈絡收束。", bookingRule: "大教堂旁；並於房內妥善打包陶杯", requiresCar: false, morandiOrder: 4 },
-      { id: "act_0105_scala", title: "斯卡拉歌劇院威爾第《奧賽羅》", time: "20:00", category: "音樂", era: "主顯節前夜", price: "€100–€350", desc: "米蘭歷史紅絲絨馬蹄形歌劇院，於主顯節前夜演出威爾第晚年悲劇代表作《奧賽羅》。", bookingRule: "MY SCALA 鎖定有視線雙人連座（約 23:00 散場）", requiresCar: false },
+      { id: "act_0105_scala", title: "斯卡拉歌劇院威爾第《奧賽羅》", time: "20:00", category: "音樂", era: "主顯節前夜", price: "€100–€350", userAnchor: true, desc: "米蘭歷史紅絲絨馬蹄形歌劇院，於主顯節前夜演出威爾第晚年悲劇代表作《奧賽羅》（約 23:00 散場；另有 01/02 週六 20:00 備選場次）。", bookingRule: "MY SCALA（tickets.teatroallascala.org）鎖定有視線雙人連座；週二晚餐 Savini／Camparino 須排 17:45/18:00 歌劇前，散場後僅 Café Cracco 一樓開至 24:00", requiresCar: false },
     ],
     optional: [
       { id: "act_0105_eustorgio", title: "聖歐斯托焦聖殿（三博士石棺＋早期基督教地下墓穴）＋ Cucchi Veneziana 糕點", time: "下午", category: "地下", era: "西元 4 世紀起", price: "€6（13–14 點 €4）", desc: "西元 4 世紀基址古教堂，藏有東方三博士石棺與早期基督教地下墓穴；順訪 1936 年老店 Cucchi 買主顯節糕點。", bookingRule: "週二營業（Pasticceria Cucchi 07:30–21:30）", requiresCar: false, undergroundId: "ug11" },
@@ -3060,13 +3061,14 @@ export const DAYS = [
 
 export const TODO_ITEMS = [
   { id: "todo_laurin", group: "住宿", priority: "高", date: "2026-12-28", title: "波札諾 Parkhotel Laurin（12/28–30，2 晚）", detail: "12/21–22 實測 12/28–30 2n 售罄，12/28–29 單晚剩最後 1 間 €324+€7 含早免費取消。若改藍圖 A/X/Z 建議優先鎖定單晚。", url: "https://www.booking.com/", linkLabel: "Booking.com" },
-  { id: "todo_scala", group: "票券", priority: "高", date: "2027-01-05", title: "斯卡拉歌劇院 1/5 20:00 威爾第《奧賽羅》雙人連座", detail: "登入 MY SCALA 選有視線連座（€100–€350/人；備選 1/2 20:00 場）。", url: "https://tickets.teatroallascala.org/", linkLabel: "MY SCALA" },
+  { id: "todo_scala", group: "票券", priority: "高", date: "2027-01-05", title: "★已鎖定：斯卡拉歌劇院 1/5 20:00 威爾第《奧賽羅》雙人連座", detail: "登入 MY SCALA 鎖定有視線連座（€100–€350/人；另有 01/02 週六 20:00 備選場）。", url: "https://tickets.teatroallascala.org/", linkLabel: "MY SCALA" },
+  { id: "todo_erding", group: "票券", priority: "高", date: "2026-12-25", title: "★已鎖定：確認 Therme Erding 12/25 門票與 S2／MVV 512 假日班表", detail: "12/25 營業 11:00–23:00（自動化工具曾回 403，須由本人瀏覽器確認門票）；去程 S2 至 Altenerding 走 800m 或轉 527/570；泡完直赴 12km 外 MUC 收機場杯（計程車 15 分或 527 轉 MVV 512）。", url: "https://www.therme-erding.de/", linkLabel: "Therme Erding" },
   { id: "todo_sirmione", group: "住宿", priority: "高", date: "2026-12-30", title: "Hotel Sirmione Terme（12/30–1/2，3 晚）＋信件三事項", detail: "€1,529 起；訂妥後發信預約：① 每日 2h 室內 Thermal Spa、② 詢問加購 12/31 €140/人跨年溫泉晚會、③ 索取 ZTL 白名單登錄指引。", url: "https://www.booking.com/", linkLabel: "Booking.com" },
   { id: "todo_tivoli", group: "住宿", priority: "高", date: "2027-01-02", title: "米蘭 Tivoli President Milano（1/2–1/6，4 晚）", detail: "D$31 餘額（約 €27–30）；GHA 官網直訂可穩抵並送雙早。亦可用 Amex Travel 核對 Excelsior Gallia (FHR) / NEMI (THC) / Tivoli (THC) 實價與付款條件。", url: "https://www.ghadiscovery.com/", linkLabel: "GHA 官網" },
   { id: "todo_hilton", group: "住宿", priority: "中", date: "2026-12-24", title: "Hilton Munich City（12/24–26）＋ HGI Innsbruck Tivoli（12/26–28）", detail: "€160/晚 與 €164/晚，確認 Q4 退房獎勵。", url: "https://www.hilton.com/zh-hant/", linkLabel: "Hilton 繁中" },
   { id: "todo_avis", group: "交通", priority: "中", date: "2026-12-29", title: "預訂可免費取消 Avis 租車（BZ6 → LIN）", detail: "建議 12/29 08:30 取車（省 1 天租金與 €23 停車費）→ 1/2 還 LIN；留待 12/27 看雪況決定是否保留。", url: "", linkLabel: "" },
   { id: "todo_snow_1227", group: "交通", priority: "決策", date: "2026-12-27", title: "12/27 晚間看南提洛天氣預報，拍板自駕或免自駕", detail: "晴朗保留租車；大雪免費取消改 350 公車＋專車＋火車。", url: "", linkLabel: "" },
-  { id: "todo_iceman", group: "票券", priority: "鬧鐘", date: "2026-12-23", title: "設鬧鐘：12/23–12/25 預約冰人奧茲博物館（12/29 或 12/30）", detail: "iceman.it 僅開放「當日＋未來 6 天」，全票 €13 現場付，送出不可改。", url: "https://www.iceman.it/en/reservations", linkLabel: "iceman.it" },
+  { id: "todo_iceman", group: "票券", priority: "鬧鐘", date: "2026-12-23", title: "12/23 今日開賣：預約冰人奧茲博物館（12/29 場今日釋票／12/30 明日釋票）", detail: "iceman.it 僅開放「當日＋未來 6 天」，12/29 場剛好於今日（12/23）開放；全票 €13 現場付，送出不可改。", url: "https://www.iceman.it/en/reservations", linkLabel: "iceman.it" },
   { id: "todo_milan_art", group: "票券", priority: "中", date: "2027-01-03", title: "米蘭三館門票：Villa Necchi / MUDEC / 大布雷拉聯票", detail: "1/3 Villa Necchi €15、1/4 MUDEC 馬提斯 €20.20、1/5 La Grande Brera 聯票 €25（38/38 全開）。", url: "https://www.brerabooking.org/", linkLabel: "brerabooking.org" },
   { id: "todo_rest_1224", group: "餐廳", priority: "高", date: "2026-12-24", title: "慕尼黑 12/24 平安夜晚餐（Brenner 或 Schwarzreiter 午後）", detail: "12/20 實測 Pfistermühle 已滿；Brenner 尚餘 21:45–22:30（低消 €120/人＋8%）。", url: "https://www.opentable.de/r/brenner-operngrill-munchen", linkLabel: "OpenTable" },
   { id: "todo_rest_1231", group: "餐廳", priority: "高", date: "2026-12-31", title: "西爾米奧奈 12/31 跨年二擇一（La Speranzina €210 或飯店溫泉晚會 €140）", detail: "12/20 實測 La Speranzina 19:30–22:00 全開。", url: "https://widget.thefork.com/en/7e435c5e-c79b-4d5f-9169-a56ab96f62e2?step=date", linkLabel: "TheFork" },

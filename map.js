@@ -1,5 +1,5 @@
 // Leaflet 互動地圖控制器（全線地圖總覽 + 每日迷你地圖）
-import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261222d";
+import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261223a";
 import {
   REGION_VIEWS,
   HOTEL_PLACES,
@@ -7,8 +7,8 @@ import {
   RESTAURANT_COORDS,
   ACTIVITY_COORDS,
   ZTL_GARAGE_COORDS,
-} from "./coords.js?v=20261222d";
-import { findHotelOption, findRestaurant } from "./rules.js?v=20261222d";
+} from "./coords.js?v=20261223a";
+import { findHotelOption, findRestaurant } from "./rules.js?v=20261223a";
 
 let fullMap = null;
 let miniMap = null;
@@ -330,6 +330,7 @@ export function buildMapItems(state, mapUi) {
         title: act.title,
         subtitle: `${d.date.slice(5).replace("-", "/")}（${d.weekday}）${act.time || "彈性"}｜${st.tag}`,
         badges: [
+          act.userAnchor ? "★ 已鎖定必去" : "",
           checked ? "已勾選" : "未勾選選配",
           act.era || "",
           act.price || "",
