@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261223a";
+} from "./data.js?v=20261223b";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261223a";
+} from "./rules.js?v=20261223b";
 import {
   createDefaultState,
   loadState,
@@ -36,8 +36,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261223a";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261223a";
+} from "./store.js?v=20261223b";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261223b";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,7 +45,7 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261223a";
+} from "./map.js?v=20261223b";
 
 const state = loadState();
 const europeToday = getEuropeToday();

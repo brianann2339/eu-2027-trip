@@ -1,5 +1,5 @@
 // 純函式規則與衝突檢查引擎（無 DOM 依賴，便於 Node 單元測試）
-import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261223a";
+import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261223b";
 
 export function getEuropeToday(now = new Date()) {
   const fmt = new Intl.DateTimeFormat("en-CA", {

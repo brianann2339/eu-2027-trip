@@ -1,8 +1,8 @@
 // 版本化狀態持久化、安全套用範本、復原與 URL fragment Base64URL 分享（排除個人備註）
-import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261223a";
+import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261223b";
 
 export const STORAGE_KEY = "eu2027_trip_planner_v1";
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const ANCHOR_MIGRATION_V2_ON = [
   "act_1224_mkt",
@@ -41,6 +41,7 @@ export function createDefaultState() {
   for (const todo of TODO_ITEMS) {
     bookingStatus[todo.id] = { status: "none", updatedAt: null };
   }
+  bookingStatus.hotel_seg1 = { status: "booked", updatedAt: "2026-12-23T06:37:26Z" };
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -80,6 +81,10 @@ export function migrateState(raw) {
     for (const id of ANCHOR_MIGRATION_V2_ON) merged.activities[id] = true;
     merged.activities.act_1225_glyp = false;
     for (const mugId of ANCHOR_MIGRATION_V2_MUGS) merged.mugs[mugId] = true;
+  }
+  if ((raw.schemaVersion || 1) < 3) {
+    merged.hotels.seg1 = "hilton_muc_city";
+    merged.bookingStatus.hotel_seg1 = { status: "booked", updatedAt: "2026-12-23T06:37:26Z" };
   }
 
   if (raw.meals && typeof raw.meals === "object") {
