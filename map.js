@@ -1,5 +1,5 @@
 // Leaflet 互動地圖控制器（全線地圖總覽 + 每日迷你地圖）
-import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261223b";
+import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261223c";
 import {
   REGION_VIEWS,
   HOTEL_PLACES,
@@ -7,8 +7,8 @@ import {
   RESTAURANT_COORDS,
   ACTIVITY_COORDS,
   ZTL_GARAGE_COORDS,
-} from "./coords.js?v=20261223b";
-import { findHotelOption, findRestaurant } from "./rules.js?v=20261223b";
+} from "./coords.js?v=20261223c";
+import { findHotelOption, findRestaurant } from "./rules.js?v=20261223c";
 
 let fullMap = null;
 let miniMap = null;

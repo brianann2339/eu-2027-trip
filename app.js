@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261223b";
+} from "./data.js?v=20261223c";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261223b";
+} from "./rules.js?v=20261223c";
 import {
   createDefaultState,
   loadState,
@@ -36,8 +36,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261223b";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261223b";
+} from "./store.js?v=20261223c";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261223c";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,7 +45,13 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261223b";
+} from "./map.js?v=20261223c";
+import {
+  createCloudSync,
+  generateRoomId,
+  getSavedRoomId,
+  isValidRoomId,
+} from "./sync.js?v=20261223c";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -88,7 +94,109 @@ const ui = {
     preserveCamera: false,
   },
   dailyMiniOpen: true,
+  collab: {
+    status: "local",
+    roomId: "",
+    updatedAt: null,
+    updatedBy: "",
+    error: "",
+  },
 };
+
+const noteSyncTimers = new Map();
+
+const cloudSync = createCloudSync({
+  onRemoteState(remoteData, meta) {
+    const activeEl = document.activeElement;
+    const typingDay = activeEl?.matches?.("[data-note-day]") ? activeEl.dataset.noteDay : null;
+    const typingVal = typingDay ? activeEl.value : null;
+    const selStart = typingDay ? activeEl.selectionStart : null;
+    const selEnd = typingDay ? activeEl.selectionEnd : null;
+
+    const merged = migrateState(remoteData);
+    if (typingDay && typingVal !== null) {
+      merged.notes[typingDay] = typingVal;
+    }
+    Object.assign(state, merged);
+    saveState(state);
+    if (ui.view === "map") ui.map.preserveCamera = true;
+    renderAll();
+
+    if (typingDay) {
+      const nextArea = document.querySelector(`[data-note-day="${typingDay}"]`);
+      if (nextArea) {
+        nextArea.focus();
+        if (selStart !== null && selEnd !== null) {
+          try { nextArea.setSelectionRange(selStart, selEnd); } catch { /* ignore */ }
+        }
+      }
+    }
+    if (!meta.fromSelf && !meta.fromCache) {
+      const who = meta.updatedBy ? `${meta.updatedBy} ` : "";
+      showToast(`已同步雲端變更（${who}剛剛更新）`);
+    }
+  },
+  onStatusChange(info) {
+    ui.collab = { ...info };
+    renderCollabIndicator();
+  },
+});
+
+function formatSyncTime(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+  } catch {
+    return "";
+  }
+}
+
+function renderCollabIndicator() {
+  if (!els.btnCollab) return;
+  const { status, roomId, updatedAt, updatedBy, error } = ui.collab;
+  els.btnCollab.className = "btn btn-collab";
+  if (status === "synced") {
+    const t = formatSyncTime(updatedAt);
+    els.btnCollab.classList.add("is-synced");
+    els.btnCollab.textContent = t ? `● 雲端共編中 · ${t}` : "● 雲端共編中";
+    if (els.storageModeMeta) {
+      els.storageModeMeta.textContent = `雲端即時共編中（房間 ${roomId.slice(0, 10)}…${updatedBy ? `｜最後更新：${updatedBy}` : ""}，跨手機／私密瀏覽自動留存）`;
+    }
+  } else if (status === "saving") {
+    els.btnCollab.classList.add("is-saving");
+    els.btnCollab.textContent = "↻ 雲端寫入中…";
+  } else if (status === "connecting") {
+    els.btnCollab.classList.add("is-connecting");
+    els.btnCollab.textContent = "◌ 連線共編中…";
+  } else if (status === "error") {
+    els.btnCollab.classList.add("is-error");
+    els.btnCollab.textContent = "⚠ 共編離線";
+    if (els.storageModeMeta) {
+      els.storageModeMeta.textContent = error || "雲端共編暫時離線，變更暫存於本機";
+    }
+  } else {
+    els.btnCollab.textContent = "○ 開啟雲端共編";
+    if (els.storageModeMeta) {
+      els.storageModeMeta.textContent = "目前僅存於本機瀏覽器（點「開啟雲端共編」即可跨手機同步）";
+    }
+  }
+}
+
+function commitState(patch = null, { full = false } = {}) {
+  saveState(state);
+  if (!cloudSync.isConnected()) return;
+  if (full || !patch) {
+    cloudSync.pushFullState(state);
+  } else {
+    cloudSync.pushPatch(patch, state);
+  }
+}
+
+function getCollabShareUrl(roomId = cloudSync.getRoomId()) {
+  return `${window.location.origin}${window.location.pathname}#room=${encodeURIComponent(roomId)}`;
+}
 
 const els = {};
 
@@ -140,11 +248,12 @@ async function copyText(text, successMsg = "已複製到剪貼簿") {
 }
 
 function setBookingStatus(itemId, status) {
-  state.bookingStatus[itemId] = {
+  const nextVal = {
     status,
     updatedAt: new Date().toISOString(),
   };
-  saveState(state);
+  state.bookingStatus[itemId] = nextVal;
+  commitState({ [`bookingStatus.${itemId}`]: nextVal });
   renderAll();
 }
 
@@ -166,28 +275,33 @@ function applyHashFiltersOnBoot() {
     }
     return;
   }
-  if (hash.startsWith("#view=")) {
-    const params = new URLSearchParams(hash.slice(1));
-    const v = params.get("view");
-    if (["todos", "daily", "map", "restaurants", "plan"].includes(v)) ui.view = v;
-    const d = params.get("day");
-    if (d && DAYS.some((x) => x.id === d)) ui.selectedDayId = d;
-    if (v === "map") {
-      const r = params.get("region");
-      if (r && REGION_VIEWS[r]) ui.map.region = r;
-      if (d && DAYS.some((x) => x.id === d)) ui.map.dayId = d;
+  const params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : "");
+  const hashRoom = params.get("room") || "";
+  const v = params.get("view");
+  if (["todos", "daily", "map", "restaurants", "plan"].includes(v)) ui.view = v;
+  const d = params.get("day");
+  if (d && DAYS.some((x) => x.id === d)) ui.selectedDayId = d;
+  if (v === "map") {
+    const r = params.get("region");
+    if (r && REGION_VIEWS[r]) ui.map.region = r;
+    if (d && DAYS.some((x) => x.id === d)) ui.map.dayId = d;
+  }
+  if (v === "restaurants") {
+    for (const k of ["city", "date", "channel", "snapshot", "progress", "q"]) {
+      if (params.has(k)) ui.restFilter[k] = params.get(k) || (k === "q" ? "" : "all");
     }
-    if (v === "restaurants") {
-      for (const k of ["city", "date", "channel", "snapshot", "progress", "q"]) {
-        if (params.has(k)) ui.restFilter[k] = params.get(k) || (k === "q" ? "" : "all");
-      }
-    }
+  }
+  const targetRoom = isValidRoomId(hashRoom) ? hashRoom : getSavedRoomId();
+  if (targetRoom) {
+    cloudSync.connect(targetRoom, () => state);
   }
 }
 
 function syncViewHash() {
   if (window.location.hash.startsWith("#plan=")) return;
   const params = new URLSearchParams();
+  const roomId = cloudSync.getRoomId();
+  if (roomId) params.set("room", roomId);
   params.set("view", ui.view);
   if (ui.view === "daily") params.set("day", ui.selectedDayId);
   if (ui.view === "map") {
@@ -1515,11 +1629,112 @@ function openPresetDiffModal(presetId) {
     }
     state.transport = preset.transport;
     state.presetId = preset.id;
-    saveState(state);
+    commitState(null, { full: true });
     closeModal();
     renderAll();
     showToast(`已套用「${preset.name}」`);
   };
+}
+
+function openCollabModal() {
+  const info = cloudSync.getStatus();
+  const isConn = cloudSync.isConnected();
+  const nick = cloudSync.getEditorName();
+  const roomUrl = isConn ? getCollabShareUrl(info.roomId) : "";
+
+  const bodyHtml = isConn
+    ? `<p><strong>目前狀態：</strong>${info.status === "synced" ? "● 雲端即時共編中" : info.status === "error" ? `⚠ ${esc(info.error)}` : "◌ 連線／同步中"}${info.updatedAt ? `（最後同步：${esc(formatSyncTime(info.updatedAt))}${info.updatedBy ? ` · ${esc(info.updatedBy)}` : ""}）` : ""}</p>
+       <p class="muted" style="margin-top:6px;">將下方專屬共編連結存到 LINE Keep／備忘錄或傳給旅伴；<strong>換手機、換電腦甚至 Safari 私密瀏覽</strong>，只要點這條連結都會即時雙向同步（打勾、飯店、餐廳、訂位狀態與筆記皆同步）。</p>
+       <div class="code-block" style="margin-top:8px;">${esc(roomUrl)}</div>
+       <div class="collab-row">
+         <button type="button" class="btn btn-primary" id="mCopyCollabUrl">複製專屬共編連結</button>
+       </div>
+       <hr class="divider"/>
+       <label for="mNickInput"><strong>我的顯示名稱（選填，方便分辨誰更新）</strong></label>
+       <div class="collab-row">
+         <input type="text" id="mNickInput" class="collab-input" maxlength="24" placeholder="例如：Brian、旅伴" value="${esc(nick)}" />
+         <button type="button" class="btn btn-outline" id="mSaveNick">儲存名稱</button>
+       </div>
+       <hr class="divider"/>
+       <label for="mJoinRoomInput"><strong>切換至其他共編房號</strong></label>
+       <div class="collab-row">
+         <input type="text" id="mJoinRoomInput" class="collab-input" placeholder="貼上 20 字元以上房號或完整共編連結" />
+         <button type="button" class="btn btn-outline" id="mJoinRoomBtn">加入房間</button>
+       </div>`
+    : `<p>開啟雲端共編後，系統會產生一條私密共編連結（資料存於加密安全規則保護之 Firestore，公開網址無法窮舉）。所有打開該連結的手機與電腦（含私密瀏覽）皆可即時雙向共編。</p>
+       <div class="collab-row" style="margin-top:12px;">
+         <button type="button" class="btn btn-primary" id="mCreateRoomBtn">建立新共編房間（上傳目前畫面）</button>
+       </div>
+       <hr class="divider"/>
+       <label for="mJoinRoomInput"><strong>或加入既有的共編房間</strong></label>
+       <div class="collab-row">
+         <input type="text" id="mJoinRoomInput" class="collab-input" placeholder="貼上房號（eu27_...）或完整共編連結" />
+         <button type="button" class="btn btn-outline" id="mJoinRoomBtn">加入房間</button>
+       </div>`;
+
+  const footHtml = isConn
+    ? `<button type="button" class="btn btn-outline" id="mLeaveRoom">切換回僅本機模式</button>
+       <button type="button" class="btn btn-outline" id="mClose">關閉</button>`
+    : `<button type="button" class="btn btn-outline" id="mClose">關閉</button>`;
+
+  openModal("雲端即時共編設定", bodyHtml, footHtml);
+  document.getElementById("mClose").onclick = closeModal;
+
+  const parseRoomInput = (raw) => {
+    const trimmed = String(raw || "").trim();
+    const match = trimmed.match(/room=([A-Za-z0-9_-]{20,64})/);
+    return match ? match[1] : trimmed;
+  };
+
+  const copyBtn = document.getElementById("mCopyCollabUrl");
+  if (copyBtn) {
+    copyBtn.onclick = () => copyText(roomUrl, "已複製專屬共編連結");
+  }
+  const saveNickBtn = document.getElementById("mSaveNick");
+  if (saveNickBtn) {
+    saveNickBtn.onclick = () => {
+      const val = document.getElementById("mNickInput")?.value || "";
+      cloudSync.setEditorName(val);
+      showToast(val.trim() ? `顯示名稱已設為「${val.trim()}」` : "已清除顯示名稱");
+    };
+  }
+  const createBtn = document.getElementById("mCreateRoomBtn");
+  if (createBtn) {
+    createBtn.onclick = async () => {
+      const newId = generateRoomId();
+      const ok = await cloudSync.connect(newId, () => state);
+      if (ok) {
+        syncViewHash();
+        openCollabModal();
+        showToast("已建立雲端共編房間，請複製連結保存");
+      }
+    };
+  }
+  const joinBtn = document.getElementById("mJoinRoomBtn");
+  if (joinBtn) {
+    joinBtn.onclick = async () => {
+      const target = parseRoomInput(document.getElementById("mJoinRoomInput")?.value || "");
+      if (!isValidRoomId(target)) {
+        showToast("房號格式不正確，請貼上完整的 eu27_ 房號或共編連結");
+        return;
+      }
+      const ok = await cloudSync.connect(target, () => state);
+      if (ok) {
+        syncViewHash();
+        closeModal();
+        showToast("已連線至雲端共編房間");
+      }
+    };
+  }
+  const leaveBtn = document.getElementById("mLeaveRoom");
+  if (leaveBtn) {
+    leaveBtn.onclick = () => {
+      cloudSync.disconnect({ forgetSaved: true });
+      syncViewHash();
+      closeModal();
+      showToast("已切回僅本機瀏覽器模式");
+    };
+  }
 }
 
 function openShareModal() {
@@ -1562,7 +1777,7 @@ function openShareImportModal(decoded) {
   );
 
   document.getElementById("mIgnoreShare").onclick = () => {
-    history.replaceState(null, "", `#view=${ui.view}`);
+    syncViewHash();
     closeModal();
   };
   document.getElementById("mApplyShare").onclick = () => {
@@ -1574,8 +1789,8 @@ function openShareImportModal(decoded) {
     state.activities = decoded.activities;
     state.meals = decoded.meals;
     state.mugs = decoded.mugs;
-    saveState(state);
-    history.replaceState(null, "", `#view=${ui.view}`);
+    commitState(null, { full: true });
+    syncViewHash();
     closeModal();
     renderAll();
     showToast("已匯入旅伴方案（保留個人備註）");
@@ -1720,6 +1935,7 @@ function bindEvents() {
     }
   });
 
+  els.btnCollab.addEventListener("click", openCollabModal);
   els.btnShare.addEventListener("click", openShareModal);
   els.btnBackup.addEventListener("click", openBackupModal);
   els.btnExportSummary.addEventListener("click", openExportSummaryModal);
@@ -1748,7 +1964,7 @@ function bindEvents() {
   els.btnUndoAction.addEventListener("click", () => {
     if (!ui.undoSnapshot) return;
     Object.assign(state, migrateState(ui.undoSnapshot));
-    saveState(state);
+    commitState(null, { full: true });
     ui.undoSnapshot = null;
     els.undoBanner.hidden = true;
     renderAll();
@@ -1765,7 +1981,7 @@ function bindEvents() {
       const parsed = JSON.parse(await file.text());
       pushUndo("匯入 JSON 備份");
       Object.assign(state, migrateState(parsed));
-      saveState(state);
+      commitState(null, { full: true });
       renderAll();
       showToast("已還原 JSON 備份");
     } catch {
@@ -1833,7 +2049,7 @@ function bindEvents() {
       const [dayId, mealKey, restId] = assignBtn.dataset.assignMeal.split("|");
       if (!state.meals[dayId]) state.meals[dayId] = { lunch: "", dinner: "" };
       state.meals[dayId][mealKey] = restId;
-      saveState(state);
+      commitState({ [`meals.${dayId}.${mealKey}`]: restId });
       renderAll();
       showToast("已更換該時段餐廳");
       return;
@@ -1931,8 +2147,9 @@ function bindEvents() {
     const mapToggleActBtn = e.target.closest("[data-map-toggle-act]");
     if (mapToggleActBtn) {
       const actId = mapToggleActBtn.dataset.mapToggleAct;
-      state.activities[actId] = !state.activities[actId];
-      saveState(state);
+      const nextChecked = !state.activities[actId];
+      state.activities[actId] = nextChecked;
+      commitState({ [`activities.${actId}`]: nextChecked });
       ui.map.preserveCamera = true;
       renderAll();
       return;
@@ -1959,7 +2176,7 @@ function bindEvents() {
       const [segId, optId] = hotelBtn.dataset.selectHotel.split("|");
       state.hotels[segId] = optId;
       state.presetId = "custom";
-      saveState(state);
+      commitState({ [`hotels.${segId}`]: optId, presetId: "custom" });
       if (ui.view === "map") ui.map.preserveCamera = true;
       renderAll();
       return;
@@ -1969,7 +2186,7 @@ function bindEvents() {
     if (transBtn) {
       state.transport = transBtn.dataset.selectTransport;
       state.presetId = "custom";
-      saveState(state);
+      commitState({ transport: state.transport, presetId: "custom" });
       renderAll();
       return;
     }
@@ -1990,7 +2207,7 @@ function bindEvents() {
     if (e.target.id === "btnResetDefault") {
       pushUndo("重設為預設共識版");
       Object.assign(state, createDefaultState());
-      saveState(state);
+      commitState(null, { full: true });
       renderAll();
       showToast("已重設為預設共識 5 館版");
       return;
@@ -2032,7 +2249,7 @@ function bindEvents() {
       const segId = t.dataset.dailyHotelSelect;
       state.hotels[segId] = t.value;
       state.presetId = "custom";
-      saveState(state);
+      commitState({ [`hotels.${segId}`]: t.value, presetId: "custom" });
       renderAll();
       const opt = findHotelOption(segId, t.value);
       showToast(`已更換住宿為「${opt ? opt.name : t.value}」`);
@@ -2041,19 +2258,19 @@ function bindEvents() {
     if (t.matches("[data-hotel-channel]")) {
       if (!state.hotelChannels) state.hotelChannels = {};
       state.hotelChannels[t.dataset.hotelChannel] = t.value;
-      saveState(state);
+      commitState({ [`hotelChannels.${t.dataset.hotelChannel}`]: t.value });
       renderAll();
       return;
     }
     if (t.matches("[data-act-id]")) {
       state.activities[t.dataset.actId] = t.checked;
-      saveState(state);
+      commitState({ [`activities.${t.dataset.actId}`]: t.checked });
       renderAll();
       return;
     }
     if (t.matches("[data-mug-id]")) {
       state.mugs[t.dataset.mugId] = t.checked;
-      saveState(state);
+      commitState({ [`mugs.${t.dataset.mugId}`]: t.checked });
       renderAll();
       return;
     }
@@ -2061,7 +2278,7 @@ function bindEvents() {
       const [dayId, mealKey] = t.dataset.mealSlot.split("|");
       if (!state.meals[dayId]) state.meals[dayId] = { lunch: "", dinner: "" };
       state.meals[dayId][mealKey] = t.value;
-      saveState(state);
+      commitState({ [`meals.${dayId}.${mealKey}`]: t.value });
       renderAll();
       return;
     }
@@ -2117,8 +2334,29 @@ function bindEvents() {
       return;
     }
     if (t.matches("[data-note-day]")) {
-      state.notes[t.dataset.noteDay] = t.value;
+      const dayKey = t.dataset.noteDay;
+      const val = t.value;
+      state.notes[dayKey] = val;
       saveState(state);
+      if (cloudSync.isConnected()) {
+        clearTimeout(noteSyncTimers.get(dayKey));
+        noteSyncTimers.set(
+          dayKey,
+          setTimeout(() => {
+            cloudSync.pushPatch({ [`notes.${dayKey}`]: val }, state);
+          }, 600)
+        );
+      }
+    }
+  });
+
+  window.addEventListener("hashchange", () => {
+    const hash = window.location.hash || "";
+    if (!hash.startsWith("#")) return;
+    const params = new URLSearchParams(hash.slice(1));
+    const nextRoom = params.get("room") || "";
+    if (isValidRoomId(nextRoom) && nextRoom !== cloudSync.getRoomId()) {
+      cloudSync.connect(nextRoom, () => state);
     }
   });
 
@@ -2145,6 +2383,8 @@ function init() {
   els.undoText = document.getElementById("undoText");
   els.btnUndoAction = document.getElementById("btnUndoAction");
   els.btnDismissUndo = document.getElementById("btnDismissUndo");
+  els.btnCollab = document.getElementById("btnCollab");
+  els.storageModeMeta = document.getElementById("storageModeMeta");
   els.btnJumpToday = document.getElementById("btnJumpToday");
   els.btnShare = document.getElementById("btnShare");
   els.btnBackup = document.getElementById("btnBackup");
@@ -2160,6 +2400,7 @@ function init() {
 
   applyHashFiltersOnBoot();
   bindEvents();
+  renderCollabIndicator();
   renderAll();
 }
 

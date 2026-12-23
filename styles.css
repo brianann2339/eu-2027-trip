@@ -1769,6 +1769,48 @@ table.data-table tr:last-child td {
   line-height: 1.35;
 }
 
+.btn-collab {
+  border-color: var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.btn-collab.is-synced {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: #294632;
+}
+
+.btn-collab.is-saving,
+.btn-collab.is-connecting {
+  background: var(--wait-soft);
+  border-color: var(--wait);
+  color: #5E4312;
+}
+
+.btn-collab.is-error {
+  background: var(--stop-soft);
+  border-color: var(--stop);
+  color: var(--stop);
+}
+
+.collab-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.collab-input {
+  flex: 1 1 220px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
 @media (max-width: 960px) {
   .map-workbench {
     grid-template-columns: 1fr;
