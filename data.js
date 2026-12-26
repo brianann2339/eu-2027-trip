@@ -43,7 +43,7 @@ export const TRANSPORT_MODES = [
     label: "全程免自駕（公車／專車／火車）",
     shortLabel: "免自駕模式",
     trackStyle: "dashed",
-    summary: "12/29 搭 08:28 350 公車（57 分）上 Seceda 刀鋒山、14:57 回波札諾；12/30 預約專車中停特倫托赴 Sirmione；1/2 自 Desenzano 搭直達火車（83 分）進米蘭。",
+    summary: "12/28 火車至 Bolzano／Merano 後搭巴士或飯店接駁到 Miramonti；12/29 山區兩館換宿可搭計程車，Saltus 有 156 公車。12/30 起走鐵路，12/31 維洛納、1/2 布雷西亞後到米蘭。住宿與精確班次待定。",
     ztlActive: false,
     decisionDate: null,
   },
@@ -444,8 +444,25 @@ export const HOTEL_SEGMENTS = [
     dates: "2026-12-28 – 12-30",
     nights: 2,
     cityId: "bzo",
-    soldOutNote: "12/22 實測客滿／冬休排除：Forestis (FHR)、Miramonti (THC/SLH，12/29 滿)、Castel Fragsburg (THC 冬休)、Parkhotel Laurin 2n、Hotel Greif 2n",
+    soldOutNote: "12/26 更新：已選 12/28 Miramonti、12/29 Saltus，原 12/22 房況僅為歷史參考。",
     options: [
+      {
+        id: "miramonti_saltus_s3",
+        name: "Miramonti Boutique Hotel（12/28）＋ Hotel Saltus（12/29）",
+        city: "Hafling／Avelengo → Jenesien／San Genesio", nights: 2,
+        pricePerNight: null, totalPrice: null,
+        priceNote: "實際訂房金額與訂房管道未提供；暫不列入預估金額及會籍房晚。",
+        availability: "12/26 旅客已選定住宿", program: "兩館均為 SLH；會籍認列待確認",
+        hiltonNights: 0, marriottNights: 0, ghaNights: 0, radissonNights: 0, thirdPartyNights: 0, thermalNights: 0,
+        fhr: false, thc: false, breakfast: "依實際訂房方案",
+        upgrades: "兩館山景與森林 Spa；不預設私人湯屋已含在房價。",
+        ztlNote: "免自駕：Miramonti 可由 Merano 搭巴士至 St. Kathrein；Saltus 可由 Bolzano 車站搭 156 至飯店附近，亦可預約飯店接駁（€55/趟）。",
+        bookingNote: "12/28 入住 Miramonti（Via Santa Caterina 14），29 日退房；12/29 入住 Saltus（Via Freigasse 8），30 日退房。12/30 起住宿未安排。",
+        stays: [
+          { date: "2026-12-28", name: "Miramonti Boutique Hotel", address: "Via Santa Caterina 14, Avelengo", url: "https://www.hotel-miramonti.com/en/", place: "h_miramonti" },
+          { date: "2026-12-29", name: "Hotel Saltus", address: "Via Freigasse 8, San Genesio", url: "https://www.hotel-saltus.com/en/", place: "h_saltus" },
+        ],
+      },
       {
         id: "parkhotel_laurin",
         name: "Parkhotel Laurin",
@@ -728,6 +745,12 @@ export const HOTEL_SEGMENTS = [
     cityId: "sirm",
     soldOutNote: "12/22 實測客滿／冬休排除：Grand Hotel Terme Sirmione、QC Bagni Vecchi、Due Torri Hotel Verona (THC，12/31 滿)、Hotel Terme Merano、Grand Hotel Victoria、Byblos",
     options: [
+      {
+        id: "undecided_seg4", name: "住宿未定（12/30–1/2）", city: "建議維洛納／加爾達湖", nights: 3,
+        pricePerNight: null, totalPrice: null, priceNote: "尚未訂房；價格不計入小計。",
+        availability: "未安排住宿", program: "待選", hiltonNights: 0, marriottNights: 0, ghaNights: 0, radissonNights: 0, thirdPartyNights: 0, thermalNights: 0,
+        fhr: false, thc: false, breakfast: "待確認", upgrades: "待選", ztlNote: "免自駕優先近 Verona Porta Nuova 或老城；若住獨立湯屋，另安排接駁。", bookingNote: "下方其他飯店均僅供比較。",
+      },
       {
         id: "sirmione_terme_3n",
         name: "Hotel Sirmione Terme (4★)",
@@ -1084,6 +1107,12 @@ export const HOTEL_SEGMENTS = [
     cityId: "mil",
     soldOutNote: "12/18 實測無房排除：W Milan、Sheraton Diana Majestic",
     options: [
+      {
+        id: "undecided_seg5", name: "住宿未定（1/2–1/6）", city: "米蘭", nights: 4,
+        pricePerNight: null, totalPrice: null, priceNote: "尚未訂房；價格不計入小計。",
+        availability: "未安排住宿", program: "待選", hiltonNights: 0, marriottNights: 0, ghaNights: 0, radissonNights: 0, thirdPartyNights: 0, thermalNights: 0,
+        fhr: false, thc: false, breakfast: "待確認", upgrades: "待選", ztlNote: "建議近 Milano Centrale 或方便前往斯卡拉歌劇院與機場快線。", bookingNote: "下方其他飯店均僅供比較。",
+      },
       {
         id: "tivoli_president_4n",
         name: "Tivoli President Milano Hotel (5★)",
@@ -1834,16 +1863,16 @@ export const HOTEL_SEGMENTS = [
 export const PRESETS = [
   {
     id: "consensus",
-    name: "三模型共識 5 館版（推薦預設）",
-    summary: "零同城換宿、元旦不搬家、波札諾近站百年宮殿＋跨年 3 晚真溫泉＋米蘭 4 晚五星 GHA 送早，約 €3,971。",
+    name: "12/26 更新｜免自駕・南提洛拆宿（推薦預設）",
+    summary: "12/28 Miramonti、12/29 Saltus 已選定。12/30 起住宿仍未安排；12/31 維洛納、1/2 布雷西亞接米蘭為建議主線。",
     hotels: {
       seg1: "hilton_muc_city",
       seg2: "hgi_innsbruck",
-      seg3: "parkhotel_laurin",
-      seg4: "sirmione_terme_3n",
-      seg5: "tivoli_president_4n",
+      seg3: "miramonti_saltus_s3",
+      seg4: "undecided_seg4",
+      seg5: "undecided_seg5",
     },
-    transport: "undecided_1227",
+    transport: "no_drive",
   },
   {
     id: "diamond_d1_fhr_lounge",
@@ -2878,8 +2907,8 @@ export const DAYS = [
     id: "d06", date: "2026-12-28", weekday: "一", dayNum: 6, cityId: "bzo", cityLabel: "因斯布魯克 → 波札諾／雷農",
     hotelSegId: "seg3", daylight: "07:57–16:34",
     core: [
-      { id: "act_1228_train", title: "純火車翻越布倫納山口（因斯布魯克 → 波札諾，約 2h00m）", time: "上午", category: "交通", era: "Brenner Pass", price: "", userAnchor: true, desc: "搭 EC 或區間車純鐵路翻越布倫納山口南下波札諾，免除冬季山口自駕風險，抵站後至飯店寄放行李。", bookingRule: "全日多班 EC／區間直達車（約 2h00m）；波札諾車站步行 3 分可達老城區飯店", requiresCar: false },
-      { id: "act_1228_renon", title: "雷農高原百年小火車聖誕市集 Trenatale del Renon", time: "10:00–18:00", category: "市集", era: "百年窄軌", price: "免費", desc: "搭纜車上高原轉乘百年窄軌小火車，逛停靠車廂旁之高山聖誕市集並遠眺多洛米蒂雪峰。", bookingRule: "12/28 為最後營業日；傍晚可回飯店 1911 年 Laurin Bar 小酌", requiresCar: false },
+      { id: "act_1228_train", title: "純火車翻越布倫納山口（因斯布魯克 → 波札諾，約 2h00m）", time: "上午", category: "交通", era: "Brenner Pass", price: "", userAnchor: true, desc: "搭 EC 或區間車純鐵路翻越布倫納山口南下波札諾，免除冬季山口自駕風險，抵站後先寄存行李，依時間選擇雷農，再經 Merano 搭巴士或專車到 Miramonti。", bookingRule: "Miramonti 位於 Hafling 山區，不在波札諾市中心。不要錯過最後接駁；飯店官網可安排付費接送。", requiresCar: false },
+      { id: "act_1228_renon", title: "雷農高原百年小火車聖誕市集 Trenatale del Renon", time: "10:00–18:00", category: "市集", era: "百年窄軌", price: "免費", desc: "搭纜車上高原轉乘百年窄軌小火車，逛停靠車廂旁之高山聖誕市集並遠眺多洛米蒂雪峰。", bookingRule: "12/28 為最後營業日；需預留 Merano／Hafling 接駁時間，若太晚則只逛 Oberbozen 或市區", requiresCar: false },
     ],
     optional: [
       { id: "act_1228_bz_mkt", title: "波札諾 Walther 廣場旗艦市集", time: "傍晚", category: "市集", era: "", price: "免費", desc: "波札諾大教堂旁 Walther 廣場旗艦市集，匯集南提洛木雕、蘋果捲與官方陶杯，旁接中世紀拱廊街 Lauben。", bookingRule: "距飯店步行 3–5 分", requiresCar: false },
@@ -2891,13 +2920,13 @@ export const DAYS = [
     dinnerOptions: ["loewengrube", "voegele"],
     defaultLunchId: "",
     defaultDinnerId: "loewengrube",
-    alerts: ["避雷：波札諾岩壁古堡餐廳 Haselburg 週一、二固定公休；冰人博物館週一亦休。"],
+    alerts: ["今晚選定 Miramonti Boutique Hotel（Hafling）；可由 Merano 搭公車至 St. Kathrein，或請飯店安排付費接駁。雷農逛完須取回行李並提早出發。", "避雷：波札諾岩壁古堡餐廳 Haselburg 週一、二固定公休；冰人博物館週一亦休。"],
   },
   {
     id: "d07", date: "2026-12-29", weekday: "二", dayNum: 7, cityId: "bzo", cityLabel: "波札諾／刀鋒山 Seceda",
     hotelSegId: "seg3", daylight: "07:57–16:34",
     core: [
-      { id: "act_1229_seceda", title: "Seceda 刀鋒山 2,519m（冬季纜車行人可登頂）＋ Baita Sofie 山屋午餐", time: "08:30–16:15", category: "風景", era: "多洛米蒂雪季", price: "", userAnchor: true, desc: "冬季（2026/12/04–2027/04/04）開放非滑雪客搭 Ortisei → Furnes → Seceda 纜車直登海拔 2,519 公尺刀鋒山脊，正對有雪 Odle 鋸齒峰並於 2,410m 雪脊木屋用餐。", bookingRule: "每日 08:30–16:15 營運，遇強風或暴雪可能臨時停駛（12/28–29 早上須查 seceda.it 即時狀態）；建議 11:45 前抵 2,410m Baita Sofie，務必穿防滑冬靴步行壓雪路", requiresCar: false, branchNote: { self_drive: "08:30 波札諾 BZ6 取 Avis 車前往 Ortisei（約 45–50 分）", no_drive: "08:28 波札諾巴士總站搭 350 公車（57 分）直達 Ortisei 纜車站，14:57 回波札諾" } },
+      { id: "act_1229_seceda", title: "Seceda 刀鋒山 2,519m（冬季纜車行人可登頂）＋ Baita Sofie 山屋午餐", time: "08:30–16:15", category: "風景", era: "多洛米蒂雪季", price: "", userAnchor: true, desc: "冬季（2026/12/04–2027/04/04）開放非滑雪客搭 Ortisei → Furnes → Seceda 纜車直登海拔 2,519 公尺刀鋒山脊，正對有雪 Odle 鋸齒峰並於 2,410m 雪脊木屋用餐。", bookingRule: "每日 08:30–16:15 營運，遇強風或暴雪可能臨時停駛（12/28–29 早上須查 seceda.it 即時狀態）；建議 11:45 前抵 2,410m Baita Sofie，務必穿防滑冬靴步行壓雪路", requiresCar: false, branchNote: { self_drive: "08:30 波札諾 BZ6 取 Avis 車前往 Ortisei（約 45–50 分）", no_drive: "從 Miramonti 退房後先處理行李及轉乘；350 公車由 Bolzano 到 Ortisei。若趕不及或天候不佳，改 Merano 市集／Bolzano 市區，午後前往 Saltus（156 公車），不硬塞 Seceda。" } },
     ],
     optional: [
       { id: "act_1229_funes", title: "富內斯山谷 Val di Funes / Bressanone 市集收杯", time: "下午", category: "風景", era: "", price: "", desc: "多洛米蒂代表性山谷村落與布雷薩諾內主教座堂市集，適合自駕午後順遊拍照與收集陶杯。", bookingRule: "僅自駕分支順遊（停 Parking Priel 走 5 分）", requiresCar: true },
@@ -2910,10 +2939,10 @@ export const DAYS = [
     dinnerOptions: ["voegele", "loewengrube"],
     defaultLunchId: "",
     defaultDinnerId: "voegele",
-    alerts: ["Wirtshaus Vögele 12/29 尖峰 18:00–21:00 已滿，實測尚有 17:45（銜接開火）與 21:15 可線上訂。"],
+    alerts: ["今晚選定 Hotel Saltus（Jenesien），15:00 起入住；Bolzano 車站旁 156 公車可達飯店附近，官方接駁 €55／趟。兩件大行李推薦先詢兩飯店直接接駁報價。Seceda 是有時間才去的備案。"],
   },
   {
-    id: "d08", date: "2026-12-30", weekday: "三", dayNum: 8, cityId: "sirm", cityLabel: "特倫托 → 加爾達湖",
+    id: "d08", date: "2026-12-30", weekday: "三", dayNum: 8, cityId: "sirm", cityLabel: "Saltus → 特倫托／維洛納（住宿未定）",
     hotelSegId: "seg4", daylight: "07:55–16:40",
     core: [
       { id: "act_1230_sass", title: "特倫托地下古羅馬城 S.A.S.S. Tridentum", time: "10:30", category: "地下", era: "西元前 1 世紀", price: "", desc: "廣場正下方之西元前 1 世紀古羅馬城市遺址，保留玄武岩街道、排水道、城牆與馬賽克宅邸。", bookingRule: "09:00–13:00 / 14:00–17:30（停 Autosilo Buonconsiglio 走 3–7 分）", requiresCar: false, undergroundId: "ug2" },
@@ -2928,16 +2957,17 @@ export const DAYS = [
     dinnerOptions: ["la_speranzina", "tancredi", "la_rucola"],
     defaultLunchId: "due_mori",
     defaultDinnerId: "la_speranzina",
-    alerts: ["Antica Trattoria Due Mori 午餐最後點餐 14:00，Email 須提前 ≥24h 並獲回信。"],
+    alerts: ["Saltus 10:30 前退房；搭 156 或飯店接駁至 Bolzano，火車南下 Verona。12/30–1/2 住宿未定，建議以 Verona Porta Nuova／老城附近為基地；特倫托只在行李與時間允許時中停。"],
   },
   {
-    id: "d09", date: "2026-12-31", weekday: "四", dayNum: 9, cityId: "sirm", cityLabel: "西爾米奧奈（跨年夜）",
+    id: "d09", date: "2026-12-31", weekday: "四", dayNum: 9, cityId: "sirm", cityLabel: "維洛納（跨年夜；住宿未定）",
     hotelSegId: "seg4", daylight: "07:55–16:40",
     core: [
-      { id: "act_1231_catullo", title: "半島尖端古羅馬別墅遺址 Grotte di Catullo", time: "上午", category: "古蹟", era: "西元前 1 世紀", price: "三館聯票 €20", desc: "加爾達湖南岸半島尖端之西元前 1 世紀大型古羅馬湖景別墅遺址，坐擁橄欖林與湖岸視野。", bookingRule: "戶外遺址冬季開 08:30–17:00（約 16:15 止入）", requiresCar: false },
-      { id: "act_1231_spa", title: "飯店戶外 36°C 湖景天然硫磺溫泉池", time: "午後", category: "溫泉", era: "69°C Boiola 泉眼", price: "住客免費", waterType: "geothermal", desc: "直引湖底 69°C Boiola 真天然地熱硫磺溴碘鹽泉，住客可於恆溫 36°C 戶外湖景池泡湯觀景。", bookingRule: "室內 Thermal Spa 須訂房後預約每日 2h 時段", requiresCar: false },
+      { id: "act_1231_verona", title: "維洛納 Arena 古羅馬圓形劇場、Piazza delle Erbe、Castelvecchio", time: "上午–下午", category: "古蹟", era: "古羅馬／中世紀", price: "依館別", desc: "建議 12/31 完整逛維洛納老城：Arena、香草廣場與 Castelvecchio。Castelvecchio 有 Carlo Scarpa 展陳與提香特展；晚間可選 Piazza Bra 跨年活動。", bookingRule: "維洛納市立博物館官方確認 12/31 正常開館、1/1 關閉；Arena 一般 09–19，Castelvecchio 10–18（最後 17:15），活動例外與門票待確認。無需租車。", requiresCar: false },
     ],
     optional: [
+      { id: "act_1231_catullo", title: "半島尖端古羅馬別墅遺址 Grotte di Catullo", time: "上午", category: "古蹟", era: "西元前 1 世紀", price: "三館聯票 €20", desc: "加爾達湖南岸半島尖端之西元前 1 世紀大型古羅馬湖景別墅遺址，坐擁橄欖林與湖岸視野。", bookingRule: "戶外遺址冬季開 08:30–17:00（約 16:15 止入）", requiresCar: false },
+      { id: "act_1231_spa", title: "飯店戶外 36°C 湖景天然硫磺溫泉池", time: "午後", category: "溫泉", era: "69°C Boiola 泉眼", price: "住客免費", waterType: "geothermal", desc: "直引湖底 69°C Boiola 真天然地熱硫磺溴碘鹽泉，住客可於恆溫 36°C 戶外湖景池泡湯觀景。", bookingRule: "室內 Thermal Spa 須訂房後預約每日 2h 時段", requiresCar: false },
       { id: "act_1231_nye_hotel", title: "Hotel Sirmione Terme 跨年溫泉晚會", time: "21:00–01:00", category: "溫泉", era: "69°C Boiola 泉眼", price: "€140/人", waterType: "geothermal", desc: "飯店專屬跨年夜間溫泉活動，於 69°C 天然地熱硫磺池與跨年餐敘中迎新，免去跨年夜交通往返。", bookingRule: "須先向飯店確認名額", requiresCar: false },
       { id: "act_1231_haydn", title: "海頓交響樂團新年音樂會（特倫托場備案）", time: "18:30", category: "音樂", era: "", price: "€35/人", desc: "海頓交響樂團年度新年檔期音樂會，特倫托場與梅拉諾元旦場採同指揮與同曲目。", bookingRule: "若已訂 1/5 斯卡拉則免重複排", requiresCar: true },
     ],
@@ -2946,13 +2976,13 @@ export const DAYS = [
     dinnerOptions: ["la_speranzina", "tancredi", "la_rucola"],
     defaultLunchId: "",
     defaultDinnerId: "la_speranzina",
-    alerts: ["12/20 實測：Tancredi 冬季休館至 2/5、La Rucola 2.0 轉型撤下原訂位；La Speranzina 為三家中唯一營業且 19:30–22:00 全開（跨年套餐 €210/人不含酒水）。"],
+    alerts: ["12/31 優先維洛納，因 1/1 多數市立博物館休館；跨年飯店與晚餐仍待決定。若選加爾達湖獨立湯屋，另確認往返交通；不要預設已訂公共溫泉。"],
   },
   {
-    id: "d10", date: "2027-01-01", weekday: "五", dayNum: 10, cityId: "sirm", cityLabel: "西爾米奧奈（元旦慢活日）",
+    id: "d10", date: "2027-01-01", weekday: "五", dayNum: 10, cityId: "sirm", cityLabel: "元旦慢活日（維洛納／加爾達湖待定）",
     hotelSegId: "seg4", daylight: "07:55–16:42",
     core: [
-      { id: "act_0101_slow", title: "【零任務慢活日】無鬧鐘湖景早餐＋天然硫磺溫泉休息", time: "全日", category: "留白", era: "69°C Boiola 泉眼", price: "住客免費", waterType: "geothermal", desc: "全趟唯一零跨城任務留白日，避開元旦多數景點休館與搬家疲勞，專注享受湖畔天然地熱硫磺泉。", bookingRule: "元旦 S.A.S.S. 與 Grotte di Catullo 皆休館，徹底不搬家", requiresCar: false },
+      { id: "act_0101_slow", title: "【元旦留白】維洛納老城散步／飯店休息", time: "全日", category: "留白", era: "", price: "", desc: "元旦多數市立博物館休館，保留休息或自然景觀；若安排泡湯，只考慮獨立湯屋，未訂住宿與接駁。", bookingRule: "確認 1/1 假日交通與餐廳；避免不必要換宿。", requiresCar: false },
     ],
     optional: [
       { id: "act_0101_sanfermo", title: "維洛納 San Fermo Maggiore 11 世紀地下教堂", time: "13:00–17:30", category: "地下", era: "11 世紀", price: "", desc: "維洛納雙層古教堂，元旦少數開放之 11 世紀羅馬式石柱下層聖殿。", bookingRule: "自駕 25–30 分；停 Parcheggio Cittadella 走 2 分", requiresCar: true, undergroundId: "ug6" },
@@ -2972,10 +3002,10 @@ export const DAYS = [
     id: "d11", date: "2027-01-02", weekday: "六", dayNum: 11, cityId: "mil", cityLabel: "加爾達湖 → 布雷西亞 → 米蘭",
     hotelSegId: "seg5", daylight: "08:03–16:48",
     core: [
-      { id: "act_0102_move", title: "前往米蘭入住 Tivoli President（連住 4 晚拆封陶杯）", time: "午後", category: "交通", era: "", price: "", desc: "移師米蘭連住四晚免再換宿，可將一路收集之聖誕陶瓷杯於房內妥善開箱安置。", bookingRule: "Tivoli 鈦金含 4 天雙早", requiresCar: false, branchNote: { self_drive: "布雷西亞遊覽後開 50 分至 LIN 機場還車，搭 M4 12 分直達飯店", no_drive: "Desenzano 搭直達火車 83 分進米蘭" } },
+      { id: "act_0102_brixia", title: "布雷西亞 UNESCO Brixia 地下共和神廟＋聖茱莉亞地下遺跡", time: "上午–下午", category: "地下", era: "西元前 1 世紀 / 753 年", price: "票價待核", desc: "看保存全彩壁畫的共和神廟、Capitolium、有翼勝利女神與 Santa Giulia 修道院遺跡。從 Verona 或加爾達湖搭火車至 Brescia，寄放大行李後參觀；再搭火車至 Milano。", bookingRule: "以 Brescia Musei 官網確認 1/2 地下神廟入場時段、套票與寄物。無需自駕；預留至少 3–4 小時。", requiresCar: false, undergroundId: "ug7" },
+      { id: "act_0102_move", title: "布雷西亞後搭火車前往米蘭（住宿未定）", time: "傍晚", category: "交通", era: "", price: "", desc: "移師米蘭，1/5 20:00 斯卡拉《奧賽羅》維持既定。", bookingRule: "1/2–1/6 飯店需另安排；先確認行李寄存及火車班次。", requiresCar: false, branchNote: { self_drive: "布雷西亞遊覽後開往米蘭", no_drive: "Brescia 搭直達火車到 Milano Centrale" } },
     ],
     optional: [
-      { id: "act_0102_brixia", title: "布雷西亞 UNESCO Brixia 地下共和神廟＋聖茱莉亞 8 世紀地下墓室", time: "10:00–18:00", category: "地下", era: "西元前 1 世紀 / 753 年", price: "€15", desc: "UNESCO 世界遺產考古群，集結西元前 1 世紀全彩壁畫共和神廟、有翼勝利女神與 8 世紀修道院地下墓室。", bookingRule: "停 ZTL 外 Parcheggio Arnaldo 走 6 分（或米蘭高鐵 36 分）", requiresCar: true, undergroundId: "ug7" },
       { id: "act_0102_desenzano", title: "德森札諾 Villa Romana 晚期古羅馬馬賽克（€20 聯票）", time: "上午", category: "古蹟", era: "4 世紀", price: "含聯票", desc: "保存逾 240 平方公尺晚期古羅馬彩色鑲嵌馬賽克地板之湖畔別墅遺址，直接包含於 €20 三館聯票內。", bookingRule: "戶外馬賽克區 17:00 關", requiresCar: true },
     ],
     mugIds: [],
@@ -3060,14 +3090,14 @@ export const DAYS = [
 ];
 
 export const TODO_ITEMS = [
-  { id: "todo_laurin", group: "住宿", priority: "高", date: "2026-12-28", title: "波札諾 Parkhotel Laurin（12/28–30，2 晚）", detail: "12/21–22 實測 12/28–30 2n 售罄，12/28–29 單晚剩最後 1 間 €324+€7 含早免費取消。若改藍圖 A/X/Z 建議優先鎖定單晚。", url: "https://www.booking.com/", linkLabel: "Booking.com" },
+  { id: "todo_laurin", group: "住宿", priority: "高", date: "2026-12-28", title: "已選定：12/28 Miramonti、12/29 Saltus", detail: "兩館各一晚，實際金額與訂房管道待確認；12/30 起住宿未定。免自駕，先確認兩館接駁。", url: "https://www.hotel-miramonti.com/en/", linkLabel: "Miramonti 官網" },
   { id: "todo_scala", group: "票券", priority: "高", date: "2027-01-05", title: "★已鎖定：斯卡拉歌劇院 1/5 20:00 威爾第《奧賽羅》雙人連座", detail: "登入 MY SCALA 鎖定有視線連座（€100–€350/人；另有 01/02 週六 20:00 備選場）。", url: "https://tickets.teatroallascala.org/", linkLabel: "MY SCALA" },
   { id: "todo_erding", group: "票券", priority: "高", date: "2026-12-25", title: "★已鎖定：Therme Erding 12/25 門票（抵德用當地網路查 shop 頁，或 10:30 現場排首波）", detail: "官網無強制預約，現場 Tageskasse 可買票（惟 12/25 尖峰可能啟動 Einlassstopp）。台灣端開站常遭 WAF 403：可先試 shop.therme-erding.de，或 12/24 抵慕尼黑後連德國網路購票；若現場購票建議 09:30–09:45 自 Rosenheimer Platz 搭 S2、10:30–10:45 排 11:00 首波入場。泡完直赴 12km 外 MUC 收機場杯（計程車 15 分或 527 轉 MVV 512）。", url: "https://shop.therme-erding.de/", linkLabel: "Therme Ticketshop" },
-  { id: "todo_sirmione", group: "住宿", priority: "高", date: "2026-12-30", title: "Hotel Sirmione Terme（12/30–1/2，3 晚）＋信件三事項", detail: "€1,529 起；訂妥後發信預約：① 每日 2h 室內 Thermal Spa、② 詢問加購 12/31 €140/人跨年溫泉晚會、③ 索取 ZTL 白名單登錄指引。", url: "https://www.booking.com/", linkLabel: "Booking.com" },
-  { id: "todo_tivoli", group: "住宿", priority: "高", date: "2027-01-02", title: "米蘭 Tivoli President Milano（1/2–1/6，4 晚）", detail: "D$31 餘額（約 €27–30）；GHA 官網直訂可穩抵並送雙早。亦可用 Amex Travel 核對 Excelsior Gallia (FHR) / NEMI (THC) / Tivoli (THC) 實價與付款條件。", url: "https://www.ghadiscovery.com/", linkLabel: "GHA 官網" },
+  { id: "todo_sirmione", group: "住宿", priority: "高", date: "2026-12-30", title: "12/30–1/2 住宿待定：維洛納基地／加爾達湖獨立湯屋", detail: "12/31 維洛納，1/2 布雷西亞；優先免自駕交通。比較近車站或老城的飯店與私人湯屋（非公眾泳衣池），不把原候選當成已訂。", url: "https://www.booking.com/", linkLabel: "Booking.com" },
+  { id: "todo_tivoli", group: "住宿", priority: "高", date: "2027-01-02", title: "米蘭 1/2–1/6 住宿待定（4 晚）", detail: "比較 Hilton 挑戰房晚與 GHA／FHR 實價；以交通方便、1/5 歌劇及 1/6 早班機為優先。所有候選仍未訂。", url: "https://www.ghadiscovery.com/", linkLabel: "GHA 官網" },
   { id: "todo_hilton", group: "住宿", priority: "高", date: "2026-12-26", title: "★已拍板：確認下訂 HGI Innsbruck Tivoli（12/26–28）｜慕尼黑 Hilton 已訂妥", detail: "第 1 段 Hilton Munich City（12/24–26）已訂妥；第 2 段已拍板住 HGI Innsbruck Tivoli（12/26–28，參考 €164/晚，含鑽卡雙早＋累積 Hilton 至 4 晚）。若已於 Hilton App 完成預訂請將此項切為已訂妥。", url: "https://www.hilton.com/zh-hant/", linkLabel: "Hilton 繁中" },
-  { id: "todo_avis", group: "交通", priority: "中", date: "2026-12-29", title: "預訂可免費取消 Avis 租車（BZ6 → LIN）", detail: "建議 12/29 08:30 取車（省 1 天租金與 €23 停車費）→ 1/2 還 LIN；留待 12/27 看雪況決定是否保留。", url: "", linkLabel: "" },
-  { id: "todo_snow_1227", group: "交通", priority: "決策", date: "2026-12-27", title: "12/27 晚間看南提洛天氣預報，拍板自駕或免自駕", detail: "晴朗保留租車；大雪免費取消改 350 公車＋專車＋火車。", url: "", linkLabel: "" },
+  { id: "todo_avis", group: "交通", priority: "中", date: "2026-12-29", title: "免自駕：確認 Miramonti → Saltus 接駁", detail: "已決定不租車。請飯店確認兩件大行李可否直接接駁及報價；也可經 Merano、Bolzano 交通轉乘，Saltus 156 公車或單趟 €55 接駁。", url: "", linkLabel: "" },
+  { id: "todo_snow_1227", group: "交通", priority: "決策", date: "2026-12-27", title: "12/27 晚間看南提洛雪況，核對公車與火車", detail: "全程免自駕，依雪況安排 Seceda 或山區飯店休息。", url: "", linkLabel: "" },
   { id: "todo_iceman", group: "票券", priority: "鬧鐘", date: "2026-12-23", title: "12/23 今日開賣：預約冰人奧茲博物館（12/29 場今日釋票／12/30 明日釋票）", detail: "iceman.it 僅開放「當日＋未來 6 天」，12/29 場剛好於今日（12/23）開放；全票 €13 現場付，送出不可改。", url: "https://www.iceman.it/en/reservations", linkLabel: "iceman.it" },
   { id: "todo_milan_art", group: "票券", priority: "中", date: "2027-01-03", title: "米蘭三館門票：Villa Necchi / MUDEC / 大布雷拉聯票", detail: "1/3 Villa Necchi €15、1/4 MUDEC 馬提斯 €20.20、1/5 La Grande Brera 聯票 €25（38/38 全開）。", url: "https://www.brerabooking.org/", linkLabel: "brerabooking.org" },
   { id: "todo_rest_1224", group: "餐廳", priority: "高", date: "2026-12-24", title: "慕尼黑 12/24 平安夜晚餐（Brenner 或 Schwarzreiter 午後）", detail: "12/20 實測 Pfistermühle 已滿；Brenner 尚餘 21:45–22:30（低消 €120/人＋8%）。", url: "https://www.opentable.de/r/brenner-operngrill-munchen", linkLabel: "OpenTable" },
@@ -3093,7 +3123,7 @@ export const DEFERRED_ITEMS = [
   { id: "def12", cat: "音樂", name: "米蘭主顯節遊行（1/6 11:00）＆ 三大交響廳樂季", reason: "與 BR96 航班重疊／1/2–5 休演", next: "返程排 1/7 後或 10–12 月中／1 月中–5 月" },
   { id: "def13", cat: "藝術", name: "達文西《最後的晚餐》（若週三釋票未搶到）", reason: "第一季季票已於 12/10 開賣（本趟使用者表示已看過）", next: "每季開賣日提前 2–4 個月搶票" },
   { id: "def14", cat: "公路", name: "三峰岩 Auronzo 公路 ＆ Timmelsjoch 公路", reason: "11/09 起／至 2027/05 冬季封路", next: "6 月–10 月中（三峰岩需線上預約車牌）" },
-  { id: "def15", cat: "住宿", name: "客滿／冬休 SLH 與 Amex FHR・THC（Forestis / Miramonti / Castel Fragsburg / DasPosthotel / Due Torri / Saltus / Goldene Rose）", reason: "12/22 實測客滿或冬休（Forestis FHR、Miramonti THC 12/29 滿、Castel Fragsburg THC 11–4 月冬休、DasPosthotel THC 12/27 滿、Due Torri THC 12/31 滿、Saltus／Goldene Rose 全滿）", next: "聖誕跨年提前 6–9 個月預訂（Fragsburg 改 4–10 月）" },
+  { id: "def15", cat: "住宿", name: "其他客滿／冬休 SLH 與 Amex FHR・THC（Forestis / Castel Fragsburg / DasPosthotel / Due Torri / Goldene Rose）", reason: "12/22 歷史房況：Forestis FHR、Castel Fragsburg 冬休、DasPosthotel 12/27 滿、Due Torri 12/31 滿、Goldene Rose 滿；Miramonti 和 Saltus 已另列 12/28–29 選定住宿。", next: "聖誕跨年提前 6–9 個月預訂（Fragsburg 改 4–10 月）" },
   { id: "def16", cat: "住宿", name: "科莫湖 Grand Hotel Victoria / 維洛納 Byblos SLH", reason: "冬休至 3 月中／4/1", next: "4–6 月或 9–10 月提前 3–6 個月" },
   { id: "def17", cat: "住宿", name: "Hilton Munich Park（原 12F 行政酒廊）", reason: "自 2024/12/31 起全面閉館進行大型改建", next: "預計 2029 年重新開幕" },
 ];

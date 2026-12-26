@@ -32,6 +32,8 @@ export const HOTEL_PLACES = {
 
   // 波札諾／多洛米蒂／特倫托
   h_alpin_royal: { coords: [46.98885, 11.96051], cityId: "bzo", name: "Alpin Royal Wellness Refugium (SLH)" },
+  h_miramonti: { coords: [46.64972, 11.20889], cityId: "bzo", name: "Miramonti Boutique Hotel" },
+  h_saltus: { coords: [46.538657, 11.330745], cityId: "bzo", name: "Hotel Saltus" },
   h_parkhotel_laurin: { coords: [46.49797, 11.35693], cityId: "bzo", name: "Parkhotel Laurin" },
   h_hotel_greif: { coords: [46.49880, 11.35522], cityId: "bzo", name: "Hotel Greif" },
   h_parkhotel_mondschein: { coords: [46.50025, 11.35793], cityId: "bzo", name: "Parkhotel Mondschein" },
@@ -104,6 +106,7 @@ export const HOTEL_OPTION_PLACES = {
   sacher_seefeld_s2: ["h_sacher_seefeld"],
 
   // seg3 (12)
+  miramonti_saltus_s3: ["h_miramonti", "h_saltus"],
   parkhotel_laurin: ["h_parkhotel_laurin"],
   alpin_royal_s3: ["h_alpin_royal"],
   hotel_greif: ["h_hotel_greif"],
@@ -237,6 +240,7 @@ export const ACTIVITY_COORDS = {
   act_1230_basilica: [46.06690, 11.12156],
   act_1230_oetzi_am: [46.49980, 11.34955],
   act_1230_trentino_mkts: [45.88655, 11.04524],
+  act_1231_verona: [45.43890, 10.99430],
   act_1231_catullo: [45.50024, 10.60598],
   act_1231_spa: [45.49189, 10.60749],
   act_1231_nye_hotel: [45.49203, 10.60763],

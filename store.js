@@ -1,8 +1,8 @@
 // 版本化狀態持久化、安全套用範本、復原與 URL fragment Base64URL 分享（排除個人備註）
-import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261223d";
+import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261226a";
 
 export const STORAGE_KEY = "eu2027_trip_planner_v1";
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 const ANCHOR_MIGRATION_V2_ON = [
   "act_1224_mkt",
@@ -43,6 +43,10 @@ export function createDefaultState() {
   }
   bookingStatus.hotel_seg1 = { status: "booked", updatedAt: "2026-12-23T06:37:26Z" };
   bookingStatus.hotel_seg2 = { status: "booked", updatedAt: "2026-12-23T10:41:05Z" };
+  bookingStatus.hotel_seg3 = { status: "booked", updatedAt: "2026-12-26T12:25:58Z" };
+  bookingStatus.todo_laurin = { status: "booked", updatedAt: "2026-12-26T12:25:58Z" };
+  bookingStatus.hotel_seg4 = { status: "none", updatedAt: null };
+  bookingStatus.hotel_seg5 = { status: "none", updatedAt: null };
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -90,6 +94,24 @@ export function migrateState(raw) {
   if ((raw.schemaVersion || 1) < 4) {
     merged.hotels.seg2 = "hgi_innsbruck";
     merged.bookingStatus.hotel_seg2 = { status: "booked", updatedAt: "2026-12-23T10:41:05Z" };
+  }
+
+  if ((raw.schemaVersion || 1) < 5) {
+    merged.hotels.seg3 = "miramonti_saltus_s3";
+    merged.hotels.seg4 = "undecided_seg4";
+    merged.hotels.seg5 = "undecided_seg5";
+    merged.bookingStatus.hotel_seg4 = { status: "none", updatedAt: null };
+    merged.bookingStatus.hotel_seg5 = { status: "none", updatedAt: null };
+    delete merged.hotelChannels.seg4;
+    delete merged.hotelChannels.seg5;
+    merged.bookingStatus.hotel_seg3 = { status: "booked", updatedAt: "2026-12-26T12:25:58Z" };
+    merged.bookingStatus.todo_laurin = { status: "booked", updatedAt: "2026-12-26T12:25:58Z" };
+    delete merged.hotelChannels.seg3;
+    merged.transport = "no_drive";
+    merged.activities.act_1231_verona = true;
+    merged.activities.act_0102_brixia = true;
+    merged.activities.act_1231_catullo = false;
+    merged.activities.act_1231_spa = false;
   }
 
   if (raw.meals && typeof raw.meals === "object") {
@@ -210,7 +232,7 @@ export function computePresetDiff(currentState, preset, hotelFinder) {
     if (isBooked) {
       protectedSegs.push({ segId, curName: curOpt?.name || curHotelId, nextName: nextOpt?.name || nextHotelId });
     } else {
-      changes.push({ segId, curName: curOpt?.name || curHotelId, nextName: nextOpt?.name || nextHotelId, delta: (nextOpt?.totalPrice || 0) - (curOpt?.totalPrice || 0) });
+      changes.push({ segId, curName: curOpt?.name || curHotelId, nextName: nextOpt?.name || nextHotelId, delta: nextOpt?.totalPrice == null || curOpt?.totalPrice == null ? null : nextOpt.totalPrice - curOpt.totalPrice });
     }
   }
   const transportChanged = currentState.transport !== preset.transport;

@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261223d";
+} from "./data.js?v=20261226a";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261223d";
+} from "./rules.js?v=20261226a";
 import {
   createDefaultState,
   loadState,
@@ -36,8 +36,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261223d";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261223d";
+} from "./store.js?v=20261226a";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261226a";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,13 +45,13 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261223d";
+} from "./map.js?v=20261226a";
 import {
   createCloudSync,
   generateRoomId,
   getSavedRoomId,
   isValidRoomId,
-} from "./sync.js?v=20261223d";
+} from "./sync.js?v=20261226a";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -215,7 +215,7 @@ function esc(str) {
 }
 
 function fmtEuro(n) {
-  return `€${Number(n || 0).toLocaleString("en-US")}`;
+  return n == null ? "待確認" : `€${Number(n || 0).toLocaleString("en-US")}`;
 }
 
 function showToast(msg) {
@@ -460,7 +460,7 @@ function renderRouteRibbon(evalResult) {
   const curDay = DAYS.find((d) => d.id === ui.selectedDayId) || DAYS[1];
   const tMode = TRANSPORT_MODES.find((t) => t.id === state.transport) || TRANSPORT_MODES[0];
   els.ribbonMobileLabel.textContent = `15 日路線走廊｜目前：${curDay.date.slice(5).replace("-", "/")} ${curDay.cityLabel}`;
-  els.transportBadgeText.textContent = `中段交通：${tMode.shortLabel}｜住宿總計 ${fmtEuro(evalResult.hotelTotals.totalPrice)}`;
+  els.transportBadgeText.textContent = `中段交通：${tMode.shortLabel}｜住宿小計 ${fmtEuro(evalResult.hotelTotals.totalPrice)}${evalResult.hotelTotals.unknownPriceNights ? `＋${evalResult.hotelTotals.unknownPriceNights}晚待確認` : ""}`;
 }
 
 function renderKpiBar(evalResult) {
@@ -471,7 +471,7 @@ function renderKpiBar(evalResult) {
     <div class="kpi-chip">
       <span class="kpi-label">預估飯店（13 晚）</span>
       <span class="kpi-val">${fmtEuro(hotelTotals.totalPrice)}</span>
-      <span class="kpi-sub">未扣 GHA D$｜換宿 ${hotelTotals.switches} 次</span>
+      <span class="kpi-sub">${hotelTotals.unknownPriceNights ? `不含 ${hotelTotals.unknownPriceNights} 晚待確認房價｜` : ""}未扣 GHA D$｜換宿 ${hotelTotals.switches} 次</span>
     </div>
     <div class="kpi-chip">
       <span class="kpi-label">Hilton 鑽卡 / 萬豪 / GHA</span>
@@ -901,6 +901,7 @@ function renderDailyView(evalResult) {
         ${hotelInfo
           ? (() => {
               const { seg, opt } = hotelInfo;
+              const tonight = opt.stays?.find((stay) => stay.date === day.date);
               const segProgId = `hotel_${seg.id}`;
               const segStatus = state.bookingStatus[segProgId]?.status || "none";
               const segChannel = state.hotelChannels?.[seg.id] === "third_party" ? "third_party" : "default";
@@ -936,9 +937,11 @@ function renderDailyView(evalResult) {
               return `
                 <div class="card">
                   <div class="meal-head">
-                    <strong>今晚住宿（${esc(seg.dates)}，${seg.nights} 晚）</strong>
+                    <strong>${tonight ? `今晚住宿：${esc(tonight.name)}` : `今晚住宿（${esc(seg.dates)}，${seg.nights} 晚）`}</strong>
                     <button type="button" class="btn btn-sm btn-ghost" data-view-jump="plan">方案頁全覽 →</button>
                   </div>
+                  ${tonight ? `<p class="muted">${esc(tonight.address)}｜<a href="${esc(tonight.url)}" target="_blank" rel="noopener noreferrer">飯店官網</a></p>` : ""}
+                  ${day.date >= "2026-12-30" && day.date <= "2027-01-05" && segStatus !== "booked" ? `<p class="muted">住宿尚未安排，下列為比價候選。</p>` : ""}
                   <p class="muted" style="margin-bottom:6px;">本晚區段共 <strong>${seg.options.length}</strong> 間收錄飯店（含 12/22 最新 FHR／THC 與空房查核），可直接切換：</p>
                   <select class="meal-select" data-daily-hotel-select="${seg.id}" aria-label="${day.date} 今晚住宿選擇">
                     ${selOptsHtml}
@@ -1383,6 +1386,7 @@ function renderPlanView() {
   const presetsHtml = PRESETS.map((p) => {
     const isCur = state.presetId === p.id;
     let total = 0;
+    let unknownNights = 0;
     let hilton = 0;
     let marriott = 0;
     let thermal = 0;
@@ -1394,7 +1398,8 @@ function renderPlanView() {
     for (const [segId, hid] of Object.entries(p.hotels)) {
       const opt = findHotelOption(segId, hid);
       if (opt) {
-        total += opt.totalPrice;
+        total += opt.totalPrice || 0;
+        if (opt.totalPrice == null) unknownNights += opt.nights;
         hilton += opt.hiltonNights;
         marriott += opt.marriottNights || 0;
         thermal += opt.thermalNights;
@@ -1411,7 +1416,7 @@ function renderPlanView() {
           <h3 class="card-title">${esc(p.name)}</h3>
           <p class="card-sub" style="margin-top:4px;">${esc(p.summary)}</p>
           <div class="card-meta">
-            <span class="tag tabular">${fmtEuro(total)}</span>
+            <span class="tag tabular">${fmtEuro(total)}${unknownNights ? `＋${unknownNights}晚待確認` : ""}</span>
             <span class="tag">Hilton ${hilton} 晚</span>
             <span class="tag">萬豪 ${marriott} 晚</span>
             <span class="tag">GHA ${gha} 晚</span>
@@ -1566,7 +1571,7 @@ function renderPrintSummary(evalResult) {
   }).join("");
 
   els.printSummary.innerHTML = `
-    <h2 style="margin-bottom:6px;">住宿定案表（預估總額 ${fmtEuro(evalResult.hotelTotals.totalPrice)}，未扣 GHA D$｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚）</h2>
+    <h2 style="margin-bottom:6px;">住宿定案表（預估小計 ${fmtEuro(evalResult.hotelTotals.totalPrice)}${evalResult.hotelTotals.unknownPriceNights ? `＋${evalResult.hotelTotals.unknownPriceNights}晚待確認` : ""}，未扣 GHA D$｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚）</h2>
     <table class="print-table">
       <thead><tr><th>日期</th><th>飯店</th><th>晚數</th><th>價格</th><th>狀態</th><th>交通／ZTL</th></tr></thead>
       <tbody>${hotelsRows}</tbody>
@@ -1597,7 +1602,7 @@ function openPresetDiffModal(presetId) {
     ? `<ul>${diff.changes
         .map(
           (c) =>
-            `<li>${esc(c.segId.toUpperCase())}：${esc(c.curName)} → <strong>${esc(c.nextName)}</strong>（差額 ${c.delta >= 0 ? "+" : ""}${fmtEuro(c.delta)}）</li>`
+            `<li>${esc(c.segId.toUpperCase())}：${esc(c.curName)} → <strong>${esc(c.nextName)}</strong>（差額 ${c.delta == null ? "待確認" : `${c.delta >= 0 ? "+" : ""}${fmtEuro(c.delta)}`}）</li>`
         )
         .join("")}</ul>`
     : `<p class="muted">無未鎖定住宿需變更。</p>`;

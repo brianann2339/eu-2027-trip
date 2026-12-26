@@ -1,5 +1,5 @@
 // 純函式規則與衝突檢查引擎（無 DOM 依賴，便於 Node 單元測試）
-import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261223d";
+import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261226a";
 
 export function getEuropeToday(now = new Date()) {
   const fmt = new Intl.DateTimeFormat("en-CA", {
@@ -119,6 +119,7 @@ export function checkRestaurantForSlot(restaurant, date, meal) {
 
 export function getHotelTotals(selectedHotels, hotelChannels = {}) {
   let totalPrice = 0;
+  let unknownPriceNights = 0;
   let hiltonNights = 0;
   let marriottNights = 0;
   let ghaNights = 0;
@@ -137,6 +138,7 @@ export function getHotelTotals(selectedHotels, hotelChannels = {}) {
     const effectiveChannel = isThirdPartyOverride ? "third_party" : "default";
     chosen.push({ seg, opt, effectiveChannel });
     totalPrice += opt.totalPrice || 0;
+    if (opt.totalPrice == null) unknownPriceNights += opt.nights || seg.nights;
     if (isThirdPartyOverride) {
       thirdPartyNights += opt.nights || 0;
     } else {
@@ -158,7 +160,7 @@ export function getHotelTotals(selectedHotels, hotelChannels = {}) {
     if (opt.name.includes("＋")) switches += 1;
   }
 
-  return { totalPrice, hiltonNights, marriottNights, ghaNights, radissonNights, thirdPartyNights, thermalNights, fhrCount, thcCount, loungeSegs, switches, chosen };
+  return { totalPrice, unknownPriceNights, hiltonNights, marriottNights, ghaNights, radissonNights, thirdPartyNights, thermalNights, fhrCount, thcCount, loungeSegs, switches, chosen };
 }
 
 export function evaluateTrip(state) {
@@ -301,7 +303,7 @@ export function buildMarkdownSummary(state, evalResult) {
   if (evalResult.hotelTotals.fhrCount > 0) amexParts.push(`FHR ${evalResult.hotelTotals.fhrCount} 段`);
   if (evalResult.hotelTotals.thcCount > 0) amexParts.push(`THC ${evalResult.hotelTotals.thcCount} 段`);
   const amexNote = amexParts.length ? `｜${amexParts.join("・")}` : "";
-  lines.push(`- 預估飯店總額：€${evalResult.hotelTotals.totalPrice.toLocaleString("en-US")}（未扣 GHA D$）｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚｜真溫泉 ${evalResult.hotelTotals.thermalNights} 晚${amexNote}｜換宿 ${evalResult.hotelTotals.switches} 次`);
+  lines.push(`- 預估飯店總額：€${evalResult.hotelTotals.totalPrice.toLocaleString("en-US")}${evalResult.hotelTotals.unknownPriceNights ? `（不含 ${evalResult.hotelTotals.unknownPriceNights} 晚待確認房價）` : ""}（未扣 GHA D$）｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚｜真溫泉 ${evalResult.hotelTotals.thermalNights} 晚${amexNote}｜換宿 ${evalResult.hotelTotals.switches} 次`);
   lines.push(`- 聖誕杯：已選 ${evalResult.collectedMugs}/${evalResult.totalCatalogMugs}｜地下古蹟：${evalResult.selectedUgCount}/${evalResult.totalUgCount}｜莫蘭迪：${evalResult.selectedMorandiCount}/${evalResult.totalMorandiCount}`);
   lines.push(`- 交通模式：${state.transport === "self_drive" ? "自駕（BZ6→LIN）" : state.transport === "no_drive" ? "全程免自駕" : "12/27 看雪況雙保險（未決）"}`);
   lines.push("");
@@ -309,7 +311,7 @@ export function buildMarkdownSummary(state, evalResult) {
   for (const { seg, opt, effectiveChannel } of evalResult.hotelTotals.chosen) {
     const st = getProgressMeta(state.bookingStatus[`hotel_${seg.id}`]?.status).label;
     const chNote = effectiveChannel === "third_party" ? "，改計第三方 OTA" : "";
-    lines.push(`- ${seg.dates}｜${opt.name}（${opt.nights} 晚，€${opt.totalPrice.toLocaleString("en-US")}，${st}${chNote}）`);
+    lines.push(`- ${seg.dates}｜${opt.name}（${opt.nights} 晚，${opt.totalPrice == null ? "房價待確認" : `€${opt.totalPrice.toLocaleString("en-US")}`}，${st}${chNote}）`);
   }
   lines.push("");
   lines.push("## 15 日行程明細");

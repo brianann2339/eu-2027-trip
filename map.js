@@ -1,5 +1,5 @@
 // Leaflet 互動地圖控制器（全線地圖總覽 + 每日迷你地圖）
-import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261223d";
+import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261226a";
 import {
   REGION_VIEWS,
   HOTEL_PLACES,
@@ -7,8 +7,8 @@ import {
   RESTAURANT_COORDS,
   ACTIVITY_COORDS,
   ZTL_GARAGE_COORDS,
-} from "./coords.js?v=20261223d";
-import { findHotelOption, findRestaurant } from "./rules.js?v=20261223d";
+} from "./coords.js?v=20261226a";
+import { findHotelOption, findRestaurant } from "./rules.js?v=20261226a";
 
 let fullMap = null;
 let miniMap = null;
@@ -136,7 +136,8 @@ export function buildMapItems(state, mapUi) {
     if (focusDay && focusDay.hotelSegId !== seg.id) return;
     const opt = findHotelOption(seg.id, state.hotels[seg.id]);
     if (!opt) return;
-    const placeKeys = HOTEL_OPTION_PLACES[opt.id] || [];
+    const nightlyPlace = focusDay && opt.stays?.find((stay) => stay.date === focusDay.date)?.place;
+    const placeKeys = nightlyPlace ? [nightlyPlace] : HOTEL_OPTION_PLACES[opt.id] || [];
     placeKeys.forEach((pk, pIdx) => {
       const place = HOTEL_PLACES[pk];
       if (!place) return;
@@ -153,7 +154,7 @@ export function buildMapItems(state, mapUi) {
         zIndex: 900,
         coords: place.coords,
         cityId: place.cityId,
-        title: placeKeys.length > 1 ? `${place.name}（${opt.name.split("（")[0]} ${pIdx + 1}/2）` : opt.name,
+        title: opt.stays ? place.name : placeKeys.length > 1 ? `${place.name}（${opt.name.split("（")[0]} ${pIdx + 1}/2）` : opt.name,
         subtitle: `${seg.dates}（${seg.nights} 晚）｜${opt.program}`,
         badges: [
           `已選 ${seg.id.toUpperCase()}`,
@@ -528,7 +529,8 @@ export function mountDailyMiniMap(containerEl, day, state, showOptional = false)
   if (day.hotelSegId) {
     const opt = findHotelOption(day.hotelSegId, state.hotels[day.hotelSegId]);
     if (opt) {
-      const pks = HOTEL_OPTION_PLACES[opt.id] || [];
+      const nightlyPlace = opt.stays?.find((stay) => stay.date === day.date)?.place;
+      const pks = nightlyPlace ? [nightlyPlace] : HOTEL_OPTION_PLACES[opt.id] || [];
       pks.forEach((pk, idx) => {
         const place = HOTEL_PLACES[pk];
         if (!place) return;
