@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261226b";
+} from "./data.js?v=20261226c";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,7 +26,7 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261226b";
+} from "./rules.js?v=20261226c";
 import {
   createDefaultState,
   loadState,
@@ -36,8 +36,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261226b";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261226b";
+} from "./store.js?v=20261226c";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261226c";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,13 +45,13 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261226b";
+} from "./map.js?v=20261226c";
 import {
   createCloudSync,
   generateRoomId,
   getSavedRoomId,
   isValidRoomId,
-} from "./sync.js?v=20261226b";
+} from "./sync.js?v=20261226c";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -491,7 +491,7 @@ function renderKpiBar(evalResult) {
     <div class="kpi-chip">
       <span class="kpi-label">地下古蹟 / 莫蘭迪</span>
       <span class="kpi-val">${selectedUgCount}/${totalUgCount} · ${selectedMorandiCount}/${totalMorandiCount}</span>
-      <span class="kpi-sub">12 大地底 × 4 館年代線</span>
+      <span class="kpi-sub">${totalUgCount} 大地底 × 4 館年代線</span>
     </div>
     <div class="kpi-chip">
       <span class="kpi-label">待辦 / 提醒</span>
@@ -657,7 +657,7 @@ function renderDailyView(evalResult) {
   const themePills = [
     ["all", "當日全部"],
     ["mug", `聖誕杯（已選 ${evalResult.collectedMugs} / ${evalResult.totalCatalogMugs}）`],
-    ["underground", `地下古蹟（${evalResult.selectedUgCount}/12）`],
+    ["underground", `地下古蹟（${evalResult.selectedUgCount}/${evalResult.totalUgCount}）`],
     ["morandi", `莫蘭迪四館（${evalResult.selectedMorandiCount}/4）`],
     ["thermal", "ZTL 車庫速查"],
   ]
@@ -1031,7 +1031,7 @@ function renderThemePanel(evalResult) {
     return `
       <section class="section-block">
         <div class="section-head">
-          <h2 class="section-title">12 大地下城・墓穴・銀礦・岩洞清單（已排入 ${evalResult.selectedUgCount}/12）</h2>
+          <h2 class="section-title">${evalResult.totalUgCount} 大地下城・墓穴・銀礦・岩洞清單（已排入 ${evalResult.selectedUgCount}/${evalResult.totalUgCount}）</h2>
           <span class="section-desc">點擊日期按鈕可直接跳往該日行程勾選或取消</span>
         </div>
         <div class="grid-2">

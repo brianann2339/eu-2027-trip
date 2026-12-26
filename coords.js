@@ -251,6 +251,7 @@ export const ACTIVITY_COORDS = {
   act_0101_therme_meran: [46.66941, 11.16041],
   act_0101_arco: [45.93187, 10.91720],
   act_0102_move: [45.44420, 9.27783],
+  act_0102_martinengo: [45.538889, 10.225643],
   act_0102_brixia: [45.53960, 10.22565],
   act_0102_desenzano: [45.47298, 10.53826],
   act_0103_necchi: [45.46822, 9.20183],

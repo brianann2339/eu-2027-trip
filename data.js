@@ -25,7 +25,7 @@ export const TRANSPORT_MODES = [
     label: "租車優先・路線待定（大眾運輸備案）",
     shortLabel: "租車優先／待定",
     trackStyle: "double",
-    summary: "希望租車，但後段住宿、行程與還車點未定，因此尚未下訂。先比 12/28 Bolzano 取車、12/30 Verona 還車（市區改搭火車）與 1/2 Milan LIN 還車兩方案，確認一地還車費、冬胎與營業時段後再決定。若路況不佳保留公共運輸。",
+    summary: "希望租車，尚未下訂。12/28 Bolzano 取車、優先 Milan 還車；租金已自行查妥。預約 1/3 14:00 前還，1/2 布雷西亞後傍晚若租約允許則提前還，節省過夜停車。實際門市、冬胎與營業時間待確認；路況不佳保留公共運輸。",
     ztlActive: true,
     decisionDate: "2026-12-27",
   },
@@ -2787,6 +2787,7 @@ export const UNDERGROUND_SITES = [
   { id: "ug9", num: 9, region: "米蘭", name: "米蘭大教堂地下考古區 Area Archeologica", era: "西元 387 年", dateHint: "2027-01-04", hours: "1/2–1/5 每日 09:00–19:00", detail: "聖奧古斯丁受洗之八角洗禮池原址與古聖殿地層。" },
   { id: "ug10", num: 10, region: "米蘭", name: "聖墓地下室 Cripta di San Sepolcro", era: "1030 年建 / 4 世紀羅馬石板", dateHint: "2027-01-04", hours: "1/2–1/5 每日 10:00–18:00", detail: "地底聖堂地面直接鋪設西元 4 世紀古羅馬廣場原石板。" },
   { id: "ug11", num: 11, region: "米蘭", name: "聖歐斯托焦早期基督教地下墓穴（＋聖安博／聖老楞佐）", era: "西元 4–5 世紀", dateHint: "2027-01-05", hours: "聖歐斯托焦 1/2, 3, 5 10:00–18:00（€6，週一休）", detail: "三座西羅馬帝都聖殿地底：早期基督教墓穴、聖安博銀棺與 5 世紀金馬賽克穹頂（€5）、競技場巨石地基。" },
+  { id: "ug13", num: 13, region: "布雷西亞", name: "Palazzo Martinengo Cesaresco 地下宮殿／Brixia Light Box", era: "前9世紀–17世紀地層", dateHint: "2027-01-02", hours: "1/2 10:00–18:00，免費陪同導覽，約30分；最多8人。11:45／12:45／13:30 為公布場次（實際名額待核）。", detail: "由 Piazza del Foro 6 Infopoint 開始；地下室分兩入口，向人員確認是否涵蓋 Via Musei 30 的第5室 Brixia Light Box。這是 Palazzo Martinengo 的考古地層與沉浸式投影，與對街共和神廟不同。" },
   { id: "ug12", num: 12, region: "米蘭", name: "San Bernardino alle Ossa 人骨地下室（＋古堡地下密道）", era: "13 世紀起", dateHint: "2027-01-03", hours: "人骨堂 1/2–1/5 免費；古堡密道須預約 adartem.it", detail: "距 Tivoli President 步行 1 分鐘即達人骨禮拜堂；另有斯福爾扎古堡地下軍事密道導覽。" },
 ];
 
@@ -2803,7 +2804,7 @@ export const ZTL_GARAGES = [
   { city: "特倫托", garage: "Autosilo Buonconsiglio (P3)", walk: "3–7 分", target: "城堡、S.A.S.S. 地下羅馬城、市集" },
   { city: "布雷薩諾內", garage: "Parking Priel", walk: "5 分", target: "大教堂市集、光雕秀" },
   { city: "波札諾", garage: "Parcheggio BZ Centro", walk: "5 分（冰人再 6 分）", target: "Walther 廣場市集、冰人博物館" },
-  { city: "布雷西亞", garage: "Parcheggio Arnaldo", walk: "6 分", target: "Brixia 地下神廟、聖茱莉亞" },
+  { city: "布雷西亞", garage: "Arnaldo Park（24h、限高2m）", walk: "約 6 分", target: "Palazzo Martinengo、Brixia、Santa Giulia；現行前4h約€6.50，勿走 Via dei Musei 24h ZTL" },
   { city: "米蘭還車", garage: "Linate 機場 (LIN)", walk: "M4 地鐵 12 分直達", target: "東環城接 Viale Forlanini，免進 Area B/C" },
 ];
 
@@ -3002,8 +3003,9 @@ export const DAYS = [
     id: "d11", date: "2027-01-02", weekday: "六", dayNum: 11, cityId: "mil", cityLabel: "加爾達湖 → 布雷西亞 → 米蘭",
     hotelSegId: "seg5", daylight: "08:03–16:48",
     core: [
-      { id: "act_0102_brixia", title: "布雷西亞 UNESCO Brixia 地下共和神廟＋聖茱莉亞地下遺跡", time: "上午–下午", category: "地下", era: "西元前 1 世紀 / 753 年", price: "票價待核", desc: "看保存全彩壁畫的共和神廟、Capitolium、有翼勝利女神與 Santa Giulia 修道院遺跡。從 Verona 或加爾達湖搭火車至 Brescia，寄放大行李後參觀；再搭火車至 Milano。", bookingRule: "以 Brescia Musei 官網確認 1/2 地下神廟入場時段、套票與寄物。無需自駕；預留至少 3–4 小時。", requiresCar: false, undergroundId: "ug7" },
-      { id: "act_0102_move", title: "布雷西亞後搭火車前往米蘭（住宿未定）", time: "傍晚", category: "交通", era: "", price: "", desc: "移師米蘭，1/5 20:00 斯卡拉《奧賽羅》維持既定。", bookingRule: "1/2–1/6 飯店需另安排；先確認行李寄存及火車班次。", requiresCar: false, branchNote: { self_drive: "布雷西亞遊覽後開往米蘭", no_drive: "Brescia 搭直達火車到 Milano Centrale" } },
+      { id: "act_0102_martinengo", title: "布雷西亞地下宮殿 Palazzo Martinengo Cesaresco：Brixia Light Box", time: "11:45／12:45／13:30（候選）", category: "地下", era: "前9世紀–17世紀地層", price: "免費", desc: "布雷西亞省公告1/2 10:00–18:00開放；17世紀宮殿下方保留地下考古地層，Brixia Light Box 投影重建古羅馬廣場。先到 Piazza del Foro 6 Infopoint，與對街 Brixia 神廟為不同景點。", bookingRule: "免費陪同導覽約30分鐘、每團最多8人。優先詢11:45或12:45場；名額及第5室投影是否開放現場確認。自駕停 Arnaldo Park（24h、限高2m，現行前4h約€6.50）；勿駛入 Via dei Musei 24h ZTL。", requiresCar: false, undergroundId: "ug13", userAnchor: true },
+      { id: "act_0102_brixia", title: "Brixia 地下共和神廟、Capitolium、有翼勝利女神（可加 Santa Giulia）", time: "宮殿導覽後", category: "地下", era: "西元前 1 世紀 / 753 年", price: "另購票／時段待核", desc: "與 Palazzo Martinengo 地下宮殿不同，位於同一 Piazza del Foro 對街。看保存全彩壁畫的共和神廟、Capitolium、有翼勝利女神；Santa Giulia 修道院依時間選配。", bookingRule: "地下神廟為另行分時入場，先確認宮殿導覽時間及 Brescia Musei 官方套票。無需自駕；避免排太滿以便傍晚返米蘭。", requiresCar: false, undergroundId: "ug7" },
+      { id: "act_0102_move", title: "布雷西亞後前往米蘭（住宿未定）", time: "傍晚", category: "交通", era: "", price: "", desc: "移師米蘭，1/5 20:00 斯卡拉《奧賽羅》維持既定。", bookingRule: "租車預約考慮1/3 14:00前還，但若1/2傍晚可提前還即省過夜停車費；須確認租約及實際米蘭門市營業，勿為14:00趕時間。租車尚未下訂，1/2–1/6 飯店未定。", requiresCar: false, branchNote: { self_drive: "布雷西亞遊覽後開往米蘭，若門市可提前還且不加費則1/2傍晚還；否則1/3於租約截止前還。", no_drive: "Brescia 搭直達火車到 Milano Centrale" } },
     ],
     optional: [
       { id: "act_0102_desenzano", title: "德森札諾 Villa Romana 晚期古羅馬馬賽克（€20 聯票）", time: "上午", category: "古蹟", era: "4 世紀", price: "含聯票", desc: "保存逾 240 平方公尺晚期古羅馬彩色鑲嵌馬賽克地板之湖畔別墅遺址，直接包含於 €20 三館聯票內。", bookingRule: "戶外馬賽克區 17:00 關", requiresCar: true },
@@ -3096,7 +3098,7 @@ export const TODO_ITEMS = [
   { id: "todo_sirmione", group: "住宿", priority: "高", date: "2026-12-30", title: "12/30–1/2 住宿待定：維洛納基地／加爾達湖獨立湯屋", detail: "12/31 維洛納，1/2 布雷西亞；配合租車取還點、ZTL、停車，或 Verona 還車改搭火車。比較近車站或老城飯店與私人湯屋（非公眾泳衣池），不把原候選當成已訂。", url: "https://www.booking.com/", linkLabel: "Booking.com" },
   { id: "todo_tivoli", group: "住宿", priority: "高", date: "2027-01-02", title: "米蘭 1/2–1/6 住宿待定（4 晚）", detail: "比較 Hilton 挑戰房晚與 GHA／FHR 實價；以交通方便、1/5 歌劇及 1/6 早班機為優先。所有候選仍未訂。", url: "https://www.ghadiscovery.com/", linkLabel: "GHA 官網" },
   { id: "todo_hilton", group: "住宿", priority: "高", date: "2026-12-26", title: "★已拍板：確認下訂 HGI Innsbruck Tivoli（12/26–28）｜慕尼黑 Hilton 已訂妥", detail: "第 1 段 Hilton Munich City（12/24–26）已訂妥；第 2 段已拍板住 HGI Innsbruck Tivoli（12/26–28，參考 €164/晚，含鑽卡雙早＋累積 Hilton 至 4 晚）。若已於 Hilton App 完成預訂請將此項切為已訂妥。", url: "https://www.hilton.com/zh-hant/", linkLabel: "Hilton 繁中" },
-  { id: "todo_avis", group: "交通", priority: "中", date: "2026-12-29", title: "租車待定：Bolzano 取車／Verona 或 Milan 還車", detail: "希望租車，但路線及後段住宿尚未確定，未下訂。先比較 12/28→12/30 在 Verona 還車、12/28→1/2 在 Milan 還車；含一地還車費、冬胎、停車、營業時段。公車與專車作備案。", url: "", linkLabel: "" },
+  { id: "todo_avis", group: "交通", priority: "中", date: "2026-12-29", title: "租車待定：Bolzano 取車，Milan 還車（優先）", detail: "租金已自行比較：Verona、Milan 還車同價，1/3 比 1/2 多 €15；不要再查租金。預約 1/3 14:00 前還，若 1/2 傍晚可提前還則省過夜停車，先確認租約不加費與門市營業時間、冬胎雪鏈；尚未下訂。", url: "", linkLabel: "" },
   { id: "todo_snow_1227", group: "交通", priority: "決策", date: "2026-12-27", title: "12/27 確定租車與南提洛雪況", detail: "先比較路線與還車點，依山區路況決定自駕或公共交通，尚未下訂租車。", url: "", linkLabel: "" },
   { id: "todo_iceman", group: "票券", priority: "鬧鐘", date: "2026-12-23", title: "12/23 今日開賣：預約冰人奧茲博物館（12/29 場今日釋票／12/30 明日釋票）", detail: "iceman.it 僅開放「當日＋未來 6 天」，12/29 場剛好於今日（12/23）開放；全票 €13 現場付，送出不可改。", url: "https://www.iceman.it/en/reservations", linkLabel: "iceman.it" },
   { id: "todo_milan_art", group: "票券", priority: "中", date: "2027-01-03", title: "米蘭三館門票：Villa Necchi / MUDEC / 大布雷拉聯票", detail: "1/3 Villa Necchi €15、1/4 MUDEC 馬提斯 €20.20、1/5 La Grande Brera 聯票 €25（38/38 全開）。", url: "https://www.brerabooking.org/", linkLabel: "brerabooking.org" },
