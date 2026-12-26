@@ -1,5 +1,5 @@
 // 純函式規則與衝突檢查引擎（無 DOM 依賴，便於 Node 單元測試）
-import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261226a";
+import { DATA_META, HOTEL_SEGMENTS, RESTAURANTS, DAYS, MUGS, UNDERGROUND_SITES, MORANDI_STOPS, PROGRESS_META } from "./data.js?v=20261226b";
 
 export function getEuropeToday(now = new Date()) {
   const fmt = new Intl.DateTimeFormat("en-CA", {
@@ -212,7 +212,7 @@ export function evaluateTrip(state) {
       date: "2026-12-27",
       severity: "wait",
       scope: "決策",
-      message: "12/28–1/2 交通目前為「12/27 看雪況雙保險（未決）」，日頁將並列自駕與免自駕兩分支。",
+      message: "12/28–1/2 交通目前為「租車優先（路線待定）」，日頁將並列自駕與免自駕兩分支。",
     });
   }
 
@@ -305,7 +305,7 @@ export function buildMarkdownSummary(state, evalResult) {
   const amexNote = amexParts.length ? `｜${amexParts.join("・")}` : "";
   lines.push(`- 預估飯店總額：€${evalResult.hotelTotals.totalPrice.toLocaleString("en-US")}${evalResult.hotelTotals.unknownPriceNights ? `（不含 ${evalResult.hotelTotals.unknownPriceNights} 晚待確認房價）` : ""}（未扣 GHA D$）｜Hilton ${evalResult.hotelTotals.hiltonNights} 晚｜萬豪 ${evalResult.hotelTotals.marriottNights} 晚｜GHA ${evalResult.hotelTotals.ghaNights} 晚${evalResult.hotelTotals.radissonNights ? `｜Radisson ${evalResult.hotelTotals.radissonNights} 晚` : ""}｜第三方 ${evalResult.hotelTotals.thirdPartyNights} 晚｜真溫泉 ${evalResult.hotelTotals.thermalNights} 晚${amexNote}｜換宿 ${evalResult.hotelTotals.switches} 次`);
   lines.push(`- 聖誕杯：已選 ${evalResult.collectedMugs}/${evalResult.totalCatalogMugs}｜地下古蹟：${evalResult.selectedUgCount}/${evalResult.totalUgCount}｜莫蘭迪：${evalResult.selectedMorandiCount}/${evalResult.totalMorandiCount}`);
-  lines.push(`- 交通模式：${state.transport === "self_drive" ? "自駕（BZ6→LIN）" : state.transport === "no_drive" ? "全程免自駕" : "12/27 看雪況雙保險（未決）"}`);
+  lines.push(`- 交通模式：${state.transport === "self_drive" ? "自駕（BZ6→LIN）" : state.transport === "no_drive" ? "全程免自駕" : "租車優先（路線待定）"}`);
   lines.push("");
   lines.push("## 住宿清單（13 晚）");
   for (const { seg, opt, effectiveChannel } of evalResult.hotelTotals.chosen) {

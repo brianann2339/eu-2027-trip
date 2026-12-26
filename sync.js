@@ -85,7 +85,7 @@ export function setEditorName(name) {
 
 function serializeForCloud(state, editorName) {
   return {
-    schemaVersion: state.schemaVersion || 5,
+    schemaVersion: state.schemaVersion || 6,
     presetId: state.presetId || "custom",
     hotels: state.hotels || {},
     hotelChannels: state.hotelChannels || {},
