@@ -85,7 +85,7 @@ export function setEditorName(name) {
 
 function serializeForCloud(state, editorName) {
   return {
-    schemaVersion: state.schemaVersion || 6,
+    schemaVersion: state.schemaVersion || 7,
     presetId: state.presetId || "custom",
     hotels: state.hotels || {},
     hotelChannels: state.hotelChannels || {},
@@ -216,6 +216,7 @@ export function createCloudSync({ onRemoteState, onStatusChange }) {
       try {
         await sdk.updateDoc(ref, {
           ...dotPathUpdates,
+          ...(fullStateFallback?.schemaVersion ? { schemaVersion: fullStateFallback.schemaVersion } : {}),
           updatedAt: nowIso,
           updatedBy: editorName || "旅伴",
           lastClientId: CLIENT_ID,

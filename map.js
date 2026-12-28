@@ -1,5 +1,5 @@
 // Leaflet 互動地圖控制器（全線地圖總覽 + 每日迷你地圖）
-import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261226c";
+import { HOTEL_SEGMENTS, RESTAURANTS, DAYS, ZTL_GARAGES } from "./data.js?v=20261228a";
 import {
   REGION_VIEWS,
   HOTEL_PLACES,
@@ -7,8 +7,8 @@ import {
   RESTAURANT_COORDS,
   ACTIVITY_COORDS,
   ZTL_GARAGE_COORDS,
-} from "./coords.js?v=20261226c";
-import { findHotelOption, findRestaurant } from "./rules.js?v=20261226c";
+} from "./coords.js?v=20261228a";
+import { findHotelOption, findRestaurant } from "./rules.js?v=20261228a";
 
 let fullMap = null;
 let miniMap = null;
@@ -60,7 +60,7 @@ function matchRegion(cityId, region) {
 
 function garageRegion(cityLabel) {
   if (/梅拉諾|特倫托|布雷薩諾內|波札諾/.test(cityLabel)) return "bzo";
-  if (/維洛納|布雷西亞/.test(cityLabel)) return "sirm";
+  if (/維洛納|布雷西亞|懸崖教堂|Spiazzi/.test(cityLabel)) return "sirm";
   if (/米蘭/.test(cityLabel)) return "mil";
   return "bzo";
 }
@@ -141,6 +141,7 @@ export function buildMapItems(state, mapUi) {
     placeKeys.forEach((pk, pIdx) => {
       const place = HOTEL_PLACES[pk];
       if (!place) return;
+      if (!focusDay && selectedPlaceKeys.has(pk)) return;
       selectedPlaceKeys.add(pk);
       const inRegion = focusDay ? true : matchRegion(place.cityId, region);
       if (!inRegion) return;
@@ -154,7 +155,7 @@ export function buildMapItems(state, mapUi) {
         zIndex: 900,
         coords: place.coords,
         cityId: place.cityId,
-        title: opt.stays ? place.name : placeKeys.length > 1 ? `${place.name}（${opt.name.split("（")[0]} ${pIdx + 1}/2）` : opt.name,
+        title: opt.stays ? place.name : placeKeys.length > 1 ? `${place.name}（${opt.name.split("（")[0]} ${pIdx + 1}/${placeKeys.length}）` : opt.name,
         subtitle: `${seg.dates}（${seg.nights} 晚）｜${opt.program}`,
         badges: [
           `已選 ${seg.id.toUpperCase()}`,

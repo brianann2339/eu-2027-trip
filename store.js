@@ -1,8 +1,24 @@
 // 版本化狀態持久化、安全套用範本、復原與 URL fragment Base64URL 分享（排除個人備註）
-import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261226c";
+import { PRESETS, DAYS, MUGS, TODO_ITEMS } from "./data.js?v=20261228a";
 
 export const STORAGE_KEY = "eu2027_trip_planner_v1";
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
+
+const V7_ON_ACTIVITIES = [
+  "act_1228_miramonti",
+  "act_1231_juliet",
+  "act_0101_corona",
+  "act_0103_lin_return",
+];
+const V7_OFF_ACTIVITIES = [
+  "act_1225_erding",
+  "act_1227_decide",
+];
+const V7_NOT_NEEDED_TODOS = [
+  "todo_snow_1227",
+  "todo_iceman",
+  "todo_rest_1224",
+];
 
 const ANCHOR_MIGRATION_V2_ON = [
   "act_1224_mkt",
@@ -47,6 +63,14 @@ export function createDefaultState() {
   bookingStatus.todo_laurin = { status: "booked", updatedAt: "2026-12-26T12:25:58Z" };
   bookingStatus.hotel_seg4 = { status: "none", updatedAt: null };
   bookingStatus.hotel_seg5 = { status: "none", updatedAt: null };
+  bookingStatus.todo_avis = { status: "booked", updatedAt: "2026-12-28T07:00:00Z" };
+  bookingStatus.todo_hilton = { status: "booked", updatedAt: "2026-12-28T07:00:00Z" };
+  bookingStatus.todo_erding = { status: "skipped", updatedAt: "2026-12-25T10:00:00Z" };
+  for (const id of V7_NOT_NEEDED_TODOS) {
+    bookingStatus[id] = { status: "not_needed", updatedAt: "2026-12-28T07:00:00Z" };
+  }
+  for (const id of V7_ON_ACTIVITIES) activities[id] = true;
+  for (const id of V7_OFF_ACTIVITIES) activities[id] = false;
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -118,6 +142,23 @@ export function migrateState(raw) {
     merged.transport = "undecided_1227";
   }
 
+  const needsV7 = (raw.schemaVersion || 1) < 7;
+  if (needsV7) {
+    merged.transport = "self_drive";
+    for (const id of V7_ON_ACTIVITIES) merged.activities[id] = true;
+    for (const id of V7_OFF_ACTIVITIES) merged.activities[id] = false;
+    merged.bookingStatus.todo_avis = { status: "booked", updatedAt: "2026-12-28T07:00:00Z" };
+    merged.bookingStatus.todo_hilton = { status: "booked", updatedAt: "2026-12-28T07:00:00Z" };
+    if (!raw.bookingStatus?.todo_erding?.status || raw.bookingStatus.todo_erding.status === "none") {
+      merged.bookingStatus.todo_erding = { status: "skipped", updatedAt: "2026-12-25T10:00:00Z" };
+    }
+    for (const id of V7_NOT_NEEDED_TODOS) {
+      if (!raw.bookingStatus?.[id]?.status || raw.bookingStatus[id].status === "none") {
+        merged.bookingStatus[id] = { status: "not_needed", updatedAt: "2026-12-28T07:00:00Z" };
+      }
+    }
+  }
+
   if (raw.meals && typeof raw.meals === "object") {
     for (const day of DAYS) {
       if (raw.meals[day.id] && typeof raw.meals[day.id] === "object") {
@@ -127,6 +168,10 @@ export function migrateState(raw) {
         };
       }
     }
+  }
+  if (needsV7) {
+    if (merged.meals.d08?.dinner === "la_speranzina") merged.meals.d08.dinner = "";
+    if (merged.meals.d09?.dinner === "la_speranzina") merged.meals.d09.dinner = "";
   }
   return merged;
 }

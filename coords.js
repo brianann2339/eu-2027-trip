@@ -1,4 +1,4 @@
-// 經 OpenStreetMap (Photon API) 實查驗證之座標資料（2026-12-22）
+// 經 OpenStreetMap (Photon / Nominatim / Overpass API) 實查驗證之座標資料（2026-12-22 基礎；2026-12-28 增補懸崖教堂、維洛納、加爾達湖私湯、布雷西亞與 Comano）
 // 所有座標均位於德奧北義實際街址，僅同棟多館處微調 ±0.00014° 以避免圖標完全重疊。
 
 export const REGION_VIEWS = {
@@ -43,6 +43,7 @@ export const HOTEL_PLACES = {
   h_reichhalter: { coords: [46.61520, 11.14339], cityId: "bzo", name: "1477 Reichhalter" },
   h_vigilius: { coords: [46.62682, 11.11679], cityId: "bzo", name: "Vigilius Mountain Resort" },
   h_como_alpina: { coords: [46.54284, 11.61582], cityId: "bzo", name: "COMO Alpina Dolomites" },
+  h_comano_terme: { coords: [46.03917, 10.87457], cityId: "bzo", name: "Grand Hotel Terme di Comano" },
 
   // 維洛納／加爾達湖／波爾米奧／科莫／布雷西亞
   h_sirmione_terme: { coords: [45.49189, 10.60749], cityId: "sirm", name: "Hotel Sirmione Terme" },
@@ -55,6 +56,10 @@ export const HOTEL_PLACES = {
   h_hilton_como: { coords: [45.81660, 9.06421], cityId: "sirm", name: "Hilton Lake Como" },
   h_lefay_garda: { coords: [45.68693, 10.64533], cityId: "sirm", name: "Lefay Resort & SPA Lago di Garda" },
   h_albereta: { coords: [45.60082, 9.97427], cityId: "sirm", name: "L'Albereta Relais & Châteaux" },
+  h_villa_dei_cedri: { coords: [45.47428, 10.74412], cityId: "sirm", name: "Villa dei Cedri Thermal Park & Spa" },
+  h_crowne_plaza_verona: { coords: [45.41266, 10.97038], cityId: "sirm", name: "Crowne Plaza Verona Fiera by IHG" },
+  h_indigo_verona: { coords: [45.43244, 10.98904], cityId: "sirm", name: "Hotel Indigo Verona - Grand Hotel Des Arts" },
+  h_doubletree_brescia: { coords: [45.56574, 10.23644], cityId: "sirm", name: "DoubleTree by Hilton Brescia" },
 
   // 米蘭
   h_tivoli_president: { coords: [45.46307, 9.19789], cityId: "mil", name: "Tivoli President Milano Hotel" },
@@ -120,7 +125,13 @@ export const HOTEL_OPTION_PLACES = {
   vigilius_fhr_s3: ["h_vigilius"],
   como_alpina_fhr_s3: ["h_como_alpina"],
 
-  // seg4 (15)
+  // seg4 (21 + undecided)
+  trento_cp_cedri_villa_s4: ["h_nh_trento", "h_crowne_plaza_verona", "h_villa_dei_cedri"],
+  trento_cp_cedri_studio_s4: ["h_nh_trento", "h_crowne_plaza_verona", "h_villa_dei_cedri"],
+  trento_escalus_cedri_villa_s4: ["h_nh_trento", "h_escalus_verona", "h_villa_dei_cedri"],
+  trento_indigo_cedri_villa_s4: ["h_nh_trento", "h_indigo_verona", "h_villa_dei_cedri"],
+  trento_dtbrescia_cedri_villa_s4: ["h_nh_trento", "h_doubletree_brescia", "h_villa_dei_cedri"],
+  comano_cp_cedri_villa_s4: ["h_comano_terme", "h_crowne_plaza_verona", "h_villa_dei_cedri"],
   sirmione_terme_3n: ["h_sirmione_terme"],
   grand_hotel_terme_3n: ["h_grand_hotel_terme"],
   nh_verona_3n: ["h_nh_verona"],
@@ -137,7 +148,10 @@ export const HOTEL_OPTION_PLACES = {
   nh_verona_2n_sirmione_1n: ["h_nh_verona", "h_sirmione_terme"],
   lefay_2n_albereta_1n: ["h_lefay_garda", "h_albereta"],
 
-  // seg5 (31)
+  // seg5 (35 + undecided)
+  cedri_villa_1n_hilton_milan_3n: ["h_villa_dei_cedri", "h_hilton_milan"],
+  cedri_studio_1n_hilton_milan_3n: ["h_villa_dei_cedri", "h_hilton_milan"],
+  dtbrescia_1n_hilton_milan_3n: ["h_doubletree_brescia", "h_hilton_milan"],
   tivoli_president_4n: ["h_tivoli_president"],
   magna_pars_4n: ["h_magna_pars"],
   sina_the_gray_4n: ["h_sina_the_gray"],
@@ -231,6 +245,7 @@ export const ACTIVITY_COORDS = {
   act_1228_bz_mkt: [46.49814, 11.35477],
   act_1228_vipiteno: [46.89632, 11.43194],
   act_1228_hofburg: [46.71470, 11.65565],
+  act_1228_miramonti: [46.64972, 11.20889],
   act_1229_seceda: [46.57704, 11.67392],
   act_1229_funes: [46.64472, 11.71932],
   act_1229_merano: [46.67008, 11.15942],
@@ -240,20 +255,25 @@ export const ACTIVITY_COORDS = {
   act_1230_basilica: [46.06690, 11.12156],
   act_1230_oetzi_am: [46.49980, 11.34955],
   act_1230_trentino_mkts: [45.88655, 11.04524],
+  act_1230_comano: [46.03917, 10.87457],
   act_1231_verona: [45.43890, 10.99430],
+  act_1231_juliet: [45.44201, 10.99862],
+  act_1231_corona_alt: [45.64959, 10.85617],
   act_1231_catullo: [45.50024, 10.60598],
   act_1231_spa: [45.49189, 10.60749],
   act_1231_nye_hotel: [45.49203, 10.60763],
   act_1231_haydn: [46.06283, 11.12498],
+  act_0101_corona: [45.64959, 10.85617],
   act_0101_sanfermo: [45.43919, 11.00001],
   act_0101_scavi: [45.44310, 10.99863],
-  act_0101_cedri: [45.47453, 10.74539],
+  act_0101_cedri: [45.47428, 10.74412],
   act_0101_therme_meran: [46.66941, 11.16041],
   act_0101_arco: [45.93187, 10.91720],
   act_0102_move: [45.44420, 9.27783],
   act_0102_martinengo: [45.538889, 10.225643],
   act_0102_brixia: [45.53960, 10.22565],
   act_0102_desenzano: [45.47298, 10.53826],
+  act_0103_lin_return: [45.44420, 9.27783],
   act_0103_necchi: [45.46822, 9.20183],
   act_0103_boschi: [45.47903, 9.21175],
   act_0103_rovati: [45.47334, 9.20429],
@@ -272,7 +292,7 @@ export const ACTIVITY_COORDS = {
   act_0106_mxp: [45.62677, 8.71039],
 };
 
-// 對應 data.js ZTL_GARAGES 索引 0..6
+// 對應 data.js ZTL_GARAGES 索引 0..7
 export const ZTL_GARAGE_COORDS = [
   [46.66941, 11.16041], // 0: Parkplatz Therme Merano
   [45.43699, 10.99324], // 1: Parcheggio Cittadella (Verona)
@@ -281,4 +301,5 @@ export const ZTL_GARAGE_COORDS = [
   [46.49431, 11.35517], // 4: Parcheggio BZ Centro (Bolzano)
   [45.53621, 10.23144], // 5: Parcheggio Arnaldo (Brescia)
   [45.44420, 9.27783],  // 6: Linate 機場 (LIN)
+  [45.64828, 10.85231], // 7: Parcheggio Spiazzi (Piazza 29 Aprile) - Santuario Madonna della Corona
 ];

@@ -13,7 +13,7 @@ import {
   TODO_ITEMS,
   DEFERRED_ITEMS,
   PROGRESS_META,
-} from "./data.js?v=20261226c";
+} from "./data.js?v=20261228a";
 import {
   getEuropeToday,
   isDuringTrip,
@@ -26,8 +26,9 @@ import {
   getProgressMeta,
   countOpenTodos,
   buildMarkdownSummary,
-} from "./rules.js?v=20261226c";
+} from "./rules.js?v=20261228a";
 import {
+  SCHEMA_VERSION,
   createDefaultState,
   loadState,
   saveState,
@@ -36,8 +37,8 @@ import {
   decodeSharePayload,
   computePresetDiff,
   migrateState,
-} from "./store.js?v=20261226c";
-import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261226c";
+} from "./store.js?v=20261228a";
+import { REGION_VIEWS, HOTEL_OPTION_PLACES } from "./coords.js?v=20261228a";
 import {
   destroyMaps,
   buildMapItems,
@@ -45,13 +46,13 @@ import {
   focusFullMapItem,
   mountDailyMiniMap,
   invalidateMiniMap,
-} from "./map.js?v=20261226c";
+} from "./map.js?v=20261228a";
 import {
   createCloudSync,
   generateRoomId,
   getSavedRoomId,
   isValidRoomId,
-} from "./sync.js?v=20261226c";
+} from "./sync.js?v=20261228a";
 
 const state = loadState();
 const europeToday = getEuropeToday();
@@ -113,12 +114,16 @@ const cloudSync = createCloudSync({
     const selStart = typingDay ? activeEl.selectionStart : null;
     const selEnd = typingDay ? activeEl.selectionEnd : null;
 
+    const needsCloudUpgrade = !meta.fromCache && (remoteData?.schemaVersion || 1) < SCHEMA_VERSION;
     const merged = migrateState(remoteData);
     if (typingDay && typingVal !== null) {
       merged.notes[typingDay] = typingVal;
     }
     Object.assign(state, merged);
     saveState(state);
+    if (needsCloudUpgrade) {
+      cloudSync.pushFullState(state);
+    }
     if (ui.view === "map") ui.map.preserveCamera = true;
     renderAll();
 
@@ -399,7 +404,7 @@ function renderRouteRibbon(evalResult) {
       day.date === "2026-12-26" ||
       day.date === "2026-12-28" ||
       day.date === "2026-12-30" ||
-      day.date === "2027-01-02";
+      day.date === "2027-01-03";
 
     const bgStyle =
       day.date === "2026-12-23"
@@ -428,8 +433,8 @@ function renderRouteRibbon(evalResult) {
     );
     const themeMark = hasSpecial ? "◆" : "";
 
-    // 12/28–01/02 下方交通軌
-    const showTrack = day.date >= "2026-12-28" && day.date <= "2027-01-02";
+    // 12/28–01/03 下方交通軌
+    const showTrack = day.date >= "2026-12-28" && day.date <= "2027-01-03";
     const tMode = TRANSPORT_MODES.find((t) => t.id === state.transport) || TRANSPORT_MODES[0];
     const trackHtml = showTrack ? `<span class="ribbon-track ${tMode.trackStyle}" aria-hidden="true"></span>` : "";
 
@@ -512,13 +517,13 @@ function renderNavState() {
     btn.setAttribute("aria-current", active ? "page" : "false");
   });
 
-  // 手機底欄條件式「P 車庫」按鈕：僅在 12/28–01/02 且非免自駕時顯示
+  // 手機底欄條件式「P 車庫」按鈕：僅在 12/28–01/03 且非免自駕時顯示
   const curDay = DAYS.find((d) => d.id === ui.selectedDayId);
   const showZtlBtn =
     state.transport !== "no_drive" &&
     curDay &&
     curDay.date >= "2026-12-28" &&
-    curDay.date <= "2027-01-02";
+    curDay.date <= "2027-01-03";
   els.btnMobileZtl.hidden = !showZtlBtn;
 }
 
@@ -942,7 +947,7 @@ function renderDailyView(evalResult) {
                   </div>
                   ${tonight ? `<p class="muted">${esc(tonight.address)}｜<a href="${esc(tonight.url)}" target="_blank" rel="noopener noreferrer">飯店官網</a></p>` : ""}
                   ${day.date >= "2026-12-30" && day.date <= "2027-01-05" && segStatus !== "booked" ? `<p class="muted">住宿尚未安排，下列為比價候選。</p>` : ""}
-                  <p class="muted" style="margin-bottom:6px;">本晚區段共 <strong>${seg.options.length}</strong> 間收錄飯店（含 12/22 最新 FHR／THC 與空房查核），可直接切換：</p>
+                  <p class="muted" style="margin-bottom:6px;">本晚區段共 <strong>${seg.options.length}</strong> 間收錄飯店（含 12/28 最新空房查核），可直接切換：</p>
                   <select class="meal-select" data-daily-hotel-select="${seg.id}" aria-label="${day.date} 今晚住宿選擇">
                     ${selOptsHtml}
                   </select>
@@ -1334,7 +1339,7 @@ function renderMapView() {
     <section class="section-block">
       <div class="section-head">
         <h2 class="section-title">全行程互動地圖總覽</h2>
-        <span class="section-desc">涵蓋全部 73 項住宿選項、27 筆餐廳、歐洲實體景點與 7 處 ZTL 車庫｜點擊列表或標記可看詳情並一鍵開 Google Maps</span>
+        <span class="section-desc">涵蓋全部 ${Object.keys(HOTEL_OPTION_PLACES).length} 項住宿選項、${RESTAURANTS.length} 筆餐廳、歐洲實體景點與 ${ZTL_GARAGES.length} 處 ZTL／管制停車場｜點擊列表或標記可看詳情並一鍵開 Google Maps</span>
       </div>
 
       <div class="map-toolbar card">

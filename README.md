@@ -4,7 +4,8 @@
 
 - **線上網址**：https://brianann2339.github.io/eu-2027-trip/
 - **資料查核基準**：
-  - 飯店房價與空房：`2026-12-18`（Hilton、GHA DISCOVERY、Booking.com 實測）
+  - 飯店房價與空房：`2026-12-28`（Hilton、GHA DISCOVERY、Booking.com、Villa dei Cedri、Comano 實測）
+  - 懸崖教堂 `Santuario Madonna della Corona` 與冬季接駁規則：`2026-12-28`（ATV Linea 499 冬季時刻表）
   - 餐廳即時訂位空位：`2026-12-20`（2 位成人；OpenTable、TheFork、SevenRooms、Zenchef、ResDiary、Tablex Pro、MyRestoo、ATM 官網實測）
 - **架構（主線 × Codex CLI × Claude CLI 討論收斂）**：
   - 3 視圖＋1 餐廳索引：`待辦與訂位`、`每日行程`、`餐廳索引`、`行程方案`
